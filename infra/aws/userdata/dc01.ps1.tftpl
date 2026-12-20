@@ -1,0 +1,90 @@
+<powershell>
+# ===========================================================================
+# DC01 - Etape 1 : renommage + preparation de la promotion
+#
+# EC2Launch n'execute le user data qu'au PREMIER demarrage. Or promouvoir un
+# controleur de domaine impose un redemarrage, et renommer la machine aussi.
+# On passe donc par une tache planifiee "ONSTART" qui rejoue l'etape 2 a
+# chaque demarrage. L'etape 2 est idempotente : elle detecte ou elle en est
+# et se supprime elle-meme une fois le DC promu.
+# ===========================================================================
+
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force -Path C:\lab\logs | Out-Null
+Start-Transcript -Path C:\lab\logs\stage1.log -Append
+
+Write-Output "=== Etape 1 sur ${computer_name} ==="
+
+# Mot de passe de l'Administrateur local. Apres la promotion, ce compte
+# devient l'Administrateur DU DOMAINE : c'est donc le mot de passe du
+# Domain Admin. Il n'est pas une faiblesse volontaire du lab, garde-le fort.
+cmd.exe /c "net user Administrator `"${admin_password}`"" | Out-Null
+
+# Un DC se resout lui-meme. Le DHCP du VPC sert deja l'IP du DC comme
+# serveur DNS, mais 127.0.0.1 est la configuration attendue sur un DC.
+Get-NetAdapter -Physical | Set-DnsClientServerAddress -ServerAddresses 127.0.0.1
+
+$stage2 = @'
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force -Path C:\lab\logs | Out-Null
+Start-Transcript -Path C:\lab\logs\stage2.log -Append
+
+# DomainRole : 4 = DC secondaire, 5 = DC principal
+$role = (Get-CimInstance Win32_ComputerSystem).DomainRole
+Write-Output "DomainRole courant : $role"
+
+if ($role -ge 4) {
+    Write-Output "Deja promu. Post-configuration puis desinstallation de la tache."
+    Get-NetAdapter -Physical | Set-DnsClientServerAddress -ServerAddresses 127.0.0.1
+    Set-Content -Path C:\lab\DC-READY -Value (Get-Date -Format o)
+    schtasks /Delete /TN "PFA-Lab-Stage2" /F
+    Stop-Transcript
+    exit 0
+}
+
+Write-Output "Installation des roles AD DS et DNS."
+Install-WindowsFeature -Name AD-Domain-Services,DNS -IncludeManagementTools
+
+Write-Output "Promotion de la foret __DOMAIN__."
+Import-Module ADDSDeployment
+$dsrm = ConvertTo-SecureString "__DSRM__" -AsPlainText -Force
+
+Install-ADDSForest `
+    -DomainName "__DOMAIN__" `
+    -DomainNetbiosName "__NETBIOS__" `
+    -SafeModeAdministratorPassword $dsrm `
+    -InstallDns `
+    -NoDnsOnNetwork `
+    -CreateDnsDelegation:$false `
+    -DatabasePath "C:\Windows\NTDS" `
+    -SysvolPath "C:\Windows\SYSVOL" `
+    -LogPath "C:\Windows\NTDS" `
+    -Force `
+    -NoRebootOnCompletion:$false
+
+# Install-ADDSForest redemarre la machine. Au demarrage suivant, cette meme
+# tache se relance, voit DomainRole >= 4, fait la post-configuration et se
+# supprime.
+Stop-Transcript
+'@
+
+# Les marqueurs __X__ evitent de melanger l'interpolation Terraform avec la
+# syntaxe PowerShell a l'interieur du here-string litteral.
+$stage2 = $stage2.Replace("__DOMAIN__",   "${domain_name}")
+$stage2 = $stage2.Replace("__NETBIOS__",  "${domain_netbios}")
+$stage2 = $stage2.Replace("__DSRM__",     "${dsrm_password}")
+
+Set-Content -Path C:\lab\stage2.ps1 -Value $stage2 -Encoding UTF8
+
+schtasks /Create `
+    /TN "PFA-Lab-Stage2" `
+    /TR "powershell.exe -ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File C:\lab\stage2.ps1" `
+    /SC ONSTART /RU SYSTEM /RL HIGHEST /F
+
+Write-Output "Renommage en ${computer_name} puis redemarrage."
+Rename-Computer -NewName "${computer_name}" -Force
+
+Stop-Transcript
+Restart-Computer -Force
+</powershell>
+<persist>true</persist>

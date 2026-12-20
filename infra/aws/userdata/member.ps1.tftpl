@@ -1,0 +1,88 @@
+<powershell>
+# ===========================================================================
+# WS01 / WS02 - Etape 1 : renommage puis jonction au domaine
+#
+# Meme mecanique en deux temps que DC01. L'etape 2 attend que le controleur
+# de domaine reponde avant de tenter la jonction : Terraform cree les
+# instances presque simultanement, et la promotion du DC prend une bonne
+# dizaine de minutes.
+# ===========================================================================
+
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force -Path C:\lab\logs | Out-Null
+Start-Transcript -Path C:\lab\logs\stage1.log -Append
+
+Write-Output "=== Etape 1 sur ${computer_name} ==="
+
+cmd.exe /c "net user Administrator `"${admin_password}`"" | Out-Null
+
+$stage2 = @'
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force -Path C:\lab\logs | Out-Null
+Start-Transcript -Path C:\lab\logs\stage2.log -Append
+
+if ((Get-CimInstance Win32_ComputerSystem).PartOfDomain) {
+    Write-Output "Deja membre du domaine. Desinstallation de la tache."
+    Set-Content -Path C:\lab\JOINED -Value (Get-Date -Format o)
+    schtasks /Delete /TN "PFA-Lab-Stage2" /F
+    Stop-Transcript
+    exit 0
+}
+
+# Attente du controleur de domaine : LDAP ouvert ET resolution du domaine.
+# 60 tentatives x 30 s = 30 minutes au maximum.
+$ready = $false
+for ($i = 1; $i -le 60; $i++) {
+    Write-Output "Tentative $i : test de __DCIP__:389"
+    try {
+        $tcp = Test-NetConnection -ComputerName "__DCIP__" -Port 389 -WarningAction SilentlyContinue
+        if ($tcp.TcpTestSucceeded) {
+            $srv = Resolve-DnsName -Name "__DOMAIN__" -Type A -ErrorAction SilentlyContinue
+            if ($srv) {
+                Write-Output "Le domaine repond et resout."
+                $ready = $true
+                break
+            }
+            Write-Output "LDAP repond mais __DOMAIN__ ne resout pas encore."
+        }
+    } catch {
+        Write-Output "Pas encore pret : $($_.Exception.Message)"
+    }
+    Start-Sleep -Seconds 30
+}
+
+if (-not $ready) {
+    Write-Output "ECHEC : le controleur de domaine n'a pas repondu en 30 minutes."
+    Write-Output "La tache reste en place et reessaiera au prochain demarrage."
+    Stop-Transcript
+    exit 1
+}
+
+$sec  = ConvertTo-SecureString "__ADMINPWD__" -AsPlainText -Force
+$cred = New-Object System.Management.Automation.PSCredential("__NETBIOS__\Administrator", $sec)
+
+Write-Output "Jonction au domaine __DOMAIN__."
+Add-Computer -DomainName "__DOMAIN__" -Credential $cred -Force -Restart
+
+Stop-Transcript
+'@
+
+$stage2 = $stage2.Replace("__DOMAIN__",   "${domain_name}")
+$stage2 = $stage2.Replace("__NETBIOS__",  "${domain_netbios}")
+$stage2 = $stage2.Replace("__ADMINPWD__", "${admin_password}")
+$stage2 = $stage2.Replace("__DCIP__",     "${dc_ip}")
+
+Set-Content -Path C:\lab\stage2.ps1 -Value $stage2 -Encoding UTF8
+
+schtasks /Create `
+    /TN "PFA-Lab-Stage2" `
+    /TR "powershell.exe -ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File C:\lab\stage2.ps1" `
+    /SC ONSTART /RU SYSTEM /RL HIGHEST /F
+
+Write-Output "Renommage en ${computer_name} puis redemarrage."
+Rename-Computer -NewName "${computer_name}" -Force
+
+Stop-Transcript
+Restart-Computer -Force
+</powershell>
+<persist>true</persist>

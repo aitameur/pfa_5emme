@@ -1,0 +1,94 @@
+#!/bin/bash
+# ===========================================================================
+# KALI01 - preparation de la machine d'attaque
+#
+# Volontairement minimal : un user data qui installe trop finit par echouer
+# en silence. Les outils lourds (BloodHound CE, qui tire Docker et Neo4j)
+# sont dans /root/lab-setup.sh, a lancer a la main une fois connecte.
+# ===========================================================================
+set -x
+exec > /var/log/pfa-lab-userdata.log 2>&1
+
+# ---- Resolution de noms vers le DC, en filet de securite -------------------
+# Le DHCP du VPC sert deja ${dc_ip} comme unique serveur DNS. Cette entree
+# /etc/hosts couvre la fenetre pendant laquelle le DC n'est pas encore promu.
+cat >> /etc/hosts <<HOSTS
+${dc_ip} dc01.${domain_name} dc01 ${domain_name}
+HOSTS
+
+# ---- Horloge : sans ca, Kerberos renvoie KRB_AP_ERR_SKEW ------------------
+# 169.254.169.123 = Amazon Time Sync Service, en link-local, sans Internet.
+apt-get update -y
+DEBIAN_FRONTEND=noninteractive apt-get install -y chrony
+cat > /etc/chrony/conf.d/amazon-time-sync.conf <<CHRONY
+server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4
+CHRONY
+systemctl restart chrony || systemctl restart chronyd
+
+# ---- Outils de base ------------------------------------------------------
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    nmap \
+    ldap-utils \
+    netexec \
+    impacket-scripts \
+    python3-pip \
+    pipx \
+    git \
+    jq \
+    krb5-user \
+    smbclient \
+    rdesktop \
+    freerdp2-x11
+
+# ---- Configuration Kerberos cote client ----------------------------------
+DOMAIN_UPPER=$(echo "${domain_name}" | tr '[:lower:]' '[:upper:]')
+cat > /etc/krb5.conf <<KRB
+[libdefaults]
+    default_realm = $DOMAIN_UPPER
+    dns_lookup_realm = false
+    dns_lookup_kdc = true
+
+[realms]
+    $DOMAIN_UPPER = {
+        kdc = dc01.${domain_name}
+        admin_server = dc01.${domain_name}
+    }
+
+[domain_realm]
+    .${domain_name} = $DOMAIN_UPPER
+    ${domain_name} = $DOMAIN_UPPER
+KRB
+
+# ---- Reste a installer a la main -----------------------------------------
+cat > /root/lab-setup.sh <<'SETUP'
+#!/bin/bash
+# A lancer en root une fois connecte : sudo bash /root/lab-setup.sh
+set -e
+
+# BloodHound CE : Docker + Neo4j. C'est le gros morceau.
+apt-get update -y
+DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2
+systemctl enable --now docker
+
+mkdir -p /opt/bloodhound && cd /opt/bloodhound
+curl -fsSL -o docker-compose.yml \
+  https://raw.githubusercontent.com/SpecterOps/BloodHound/main/examples/docker-compose/docker-compose.yml
+docker compose up -d
+echo "BloodHound CE sur http://127.0.0.1:8080 - recupere le mot de passe initial avec :"
+echo "  docker compose logs bloodhound | grep -i 'Initial Password'"
+
+# Collecteurs et outils complementaires
+pipx install bloodhound-ce   # bloodhound-ce-python
+pipx install certipy-ad
+pipx ensurepath
+
+# kerbrute n'est pas dans les depots Kali
+curl -fsSL -o /usr/local/bin/kerbrute \
+  https://github.com/ropnop/kerbrute/releases/latest/download/kerbrute_linux_amd64
+chmod +x /usr/local/bin/kerbrute
+
+echo "Termine. Pense a : sudo chronyc makestep"
+SETUP
+chmod +x /root/lab-setup.sh
+
+touch /root/USERDATA-DONE

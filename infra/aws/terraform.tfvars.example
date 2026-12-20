@@ -1,0 +1,21 @@
+# Copie ce fichier en terraform.tfvars puis remplis-le.
+# terraform.tfvars est deja ignore par git (il contient des mots de passe).
+
+# Ton IP publique : curl -s https://checkip.amazonaws.com
+my_ip_cidr = "203.0.113.42/32"
+
+# Ta cle publique SSH : cat ~/.ssh/id_ed25519.pub
+# Pas de cle ? ssh-keygen -t ed25519 -C "pfa-lab"
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... pfa-lab"
+
+# Mots de passe forts et DIFFERENTS l'un de l'autre.
+domain_admin_password = "CHANGE-moi-2026!"
+dsrm_password         = "CHANGE-moi-aussi-2026!"
+
+# Alerte budget
+budget_alert_email = "ton.email@example.com"
+budget_limit_usd   = "40"
+
+# Region : eu-west-3 Paris (defaut), eu-central-1 Francfort,
+# us-east-1 Virginie (~10 % moins cher mais RDP plus lent).
+region = "eu-west-3"

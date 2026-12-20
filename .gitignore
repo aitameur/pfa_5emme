@@ -1,0 +1,63 @@
+# ---- Terraform ----
+# L'etat contient EN CLAIR le mot de passe du Domain Admin et le DSRM.
+# Ne jamais le committer.
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+tfplan
+*.tfplan
+
+# ---- Cles et secrets ----
+*.pem
+*.ppk
+id_rsa
+id_ed25519
+*.kirbi
+*.ccache
+secrets/
+
+# ---- Preuves brutes volumineuses ----
+evidence/**/*.zip
+evidence/**/*.pcap
+evidence/**/*.dmp
+*.ntds
+*.dit
+
+# ---- LaTeX ----
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# ---- VMware (si jamais un .vmx atterrit ici) ----
+*.vmdk
+*.vmem
+*.vmss
+*.nvram
+*.vmsn
+
+# ---- OS ----
+Thumbs.db
+desktop.ini
+.DS_Store

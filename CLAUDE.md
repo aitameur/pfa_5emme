@@ -26,6 +26,8 @@ Deliverables required by `tasks.md`: LaTeX report (PDF), technical documentation
 
 Domain `pfa.local` / NetBIOS `PFA`. Segment `10.10.10.0/24` on **VMnet2, Host-only, DHCP disabled**, static IPs. Kali has a second NIC on VMnet8 (NAT) for `apt` only.
 
+**AWS variant.** The same topology is reproduced on EC2 under `infra/aws/` with three deviations forced by the platform, all documented there: WS01/WS02 run **Windows Server 2022** (AWS publishes no Windows client AMI), WS02 runs Server Core, and the VPC carries no broadcast or multicast — so Responder, ARP spoofing and mitm6 do not work there. Kerberoasting, AS-REP, ACL abuse, BloodHound, DCSync and ADCS behave identically. Budget ceiling for that account: 50 USD.
+
 Rationale, per-phase RAM budget, deployment order and verification steps: [lab/01-architecture-lab.md](lab/01-architecture-lab.md). Keep that document and this table in sync.
 
 ## Host constraints already decided — do not re-propose alternatives
@@ -85,6 +87,7 @@ nltest /dsgetdc:pfa.local
 
 - `tasks.md` — the assignment statement. Read-only reference; do not edit or reformat it.
 - `lab/` — lab documentation, numbered `NN-topic.md` in deployment order.
+- `infra/aws/` — Terraform for the optional AWS deployment of the same lab. Read `infra/aws/README.md` before touching it. VMware remains the primary environment; AWS is a second deployment target and a report chapter, not a replacement.
 - Not created yet, expected as the project progresses: `scripts/` (PowerShell for DC build and for the intentional misconfigurations, shell for the attack runs), `evidence/` (raw output, screenshots), `report/` (LaTeX sources).
 - Deliverable 3 means **anything done through a GUI must end up as a script** that reproduces it. When a step is performed by hand in the Server Manager or in `dsa.msc`, write the equivalent PowerShell before moving on.
 - Every attack recorded for the report carries: the exact command, raw unedited output, a timestamp, and which snapshot it ran from.
