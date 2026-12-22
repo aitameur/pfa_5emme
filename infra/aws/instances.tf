@@ -22,15 +22,37 @@ data "aws_ami" "windows_2022_core" {
   }
 }
 
-# AMI Kali officielle. 679593333241 est le compte editeur de Kali sur la
-# Marketplace AWS. L'image est gratuite (tu ne paies que l'EC2) mais il faut
-# avoir accepte l'abonnement une fois dans la console, sinon le lancement
-# echoue avec OptInRequired. Voir README.
-data "aws_ami" "kali" {
-  count = var.kali_ami_id == "" ? 1 : 0
+# --- Machine d'attaque ------------------------------------------------------
+#
+# Deux images possibles, pilotees par var.attacker_os.
+#
+# "ubuntu" (defaut) : Ubuntu 24.04 LTS publie par Canonical. C'est une AMI
+#   publique ordinaire, donc utilisable dans un compte AWS Academy Learner
+#   Lab, qui n'a PAS le droit de souscrire sur la Marketplace. Les outils
+#   (netexec, impacket, bloodhound, certipy) sont installes par le user data.
+#
+# "kali" : l'AMI Kali officielle. Plus confortable -- tout est deja la -- mais
+#   elle vient de la Marketplace. Sur un compte classique il faut accepter
+#   l'abonnement gratuit une fois dans la console, sinon le lancement echoue
+#   avec OptInRequired. En Learner Lab, elle echouera quoi qu'il arrive.
+
+data "aws_ami" "ubuntu_2404" {
+  count = (var.kali_ami_id == "" && var.attacker_os == "ubuntu") ? 1 : 0
 
   most_recent = true
-  owners      = ["679593333241"]
+  owners      = ["099720109477"] # Canonical
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+}
+
+data "aws_ami" "kali" {
+  count = (var.kali_ami_id == "" && var.attacker_os == "kali") ? 1 : 0
+
+  most_recent = true
+  owners      = ["679593333241"] # editeur Kali sur la Marketplace AWS
 
   filter {
     name   = "name"
@@ -39,7 +61,15 @@ data "aws_ami" "kali" {
 }
 
 locals {
-  kali_ami = var.kali_ami_id != "" ? var.kali_ami_id : data.aws_ami.kali[0].id
+  attacker_ami = (
+    var.kali_ami_id != "" ? var.kali_ami_id :
+    var.attacker_os == "kali" ? data.aws_ami.kali[0].id :
+    data.aws_ami.ubuntu_2404[0].id
+  )
+
+  attacker_user = var.attacker_os == "kali" ? "kali" : "ubuntu"
+
+  attacker_userdata = var.attacker_os == "kali" ? "kali.sh.tftpl" : "attacker-ubuntu.sh.tftpl"
 
   windows_sg_ids = compact([
     aws_security_group.lab_internal.id,
@@ -74,7 +104,7 @@ resource "aws_instance" "dc01" {
   root_block_device {
     volume_type = "gp3"
     volume_size = var.root_volume_gb_windows
-    encrypted   = true
+    encrypted   = var.ebs_encrypted
   }
 
   user_data = templatefile("${path.module}/userdata/dc01.ps1.tftpl", {
@@ -111,7 +141,7 @@ resource "aws_instance" "ws01" {
   root_block_device {
     volume_type = "gp3"
     volume_size = var.root_volume_gb_windows
-    encrypted   = true
+    encrypted   = var.ebs_encrypted
   }
 
   user_data = templatefile("${path.module}/userdata/member.ps1.tftpl", {
@@ -148,7 +178,7 @@ resource "aws_instance" "ws02" {
   root_block_device {
     volume_type = "gp3"
     volume_size = var.root_volume_gb_windows
-    encrypted   = true
+    encrypted   = var.ebs_encrypted
   }
 
   user_data = templatefile("${path.module}/userdata/member.ps1.tftpl", {
@@ -173,7 +203,7 @@ resource "aws_instance" "ws02" {
 # ---------------------------------------------------------------------------
 
 resource "aws_instance" "kali01" {
-  ami                         = local.kali_ami
+  ami                         = local.attacker_ami
   instance_type               = var.instance_type_kali
   subnet_id                   = aws_subnet.lab.id
   private_ip                  = var.ip_kali
@@ -188,10 +218,10 @@ resource "aws_instance" "kali01" {
   root_block_device {
     volume_type = "gp3"
     volume_size = var.root_volume_gb_kali
-    encrypted   = true
+    encrypted   = var.ebs_encrypted
   }
 
-  user_data = templatefile("${path.module}/userdata/kali.sh.tftpl", {
+  user_data = templatefile("${path.module}/userdata/${local.attacker_userdata}", {
     dc_ip       = var.ip_dc01
     domain_name = var.domain_name
   })

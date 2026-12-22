@@ -5,7 +5,7 @@ output "kali_public_ip" {
 
 output "ssh_kali" {
   description = "Connexion a Kali."
-  value       = "ssh kali@${aws_instance.kali01.public_ip}"
+  value       = "ssh ${local.attacker_user}@${aws_instance.kali01.public_ip}"
 }
 
 output "rdp_tunnels" {
@@ -14,15 +14,15 @@ output "rdp_tunnels" {
     publique. Lance la commande, puis connecte mstsc sur 127.0.0.1:<port>.
   EOT
   value = {
-    dc01 = "ssh -N -L 13389:${var.ip_dc01}:3389 kali@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:13389"
-    ws01 = "ssh -N -L 23389:${var.ip_ws01}:3389 kali@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:23389"
-    ws02 = "ssh -N -L 33389:${var.ip_ws02}:3389 kali@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:33389"
+    dc01 = "ssh -N -L 13389:${var.ip_dc01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:13389"
+    ws01 = "ssh -N -L 23389:${var.ip_ws01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:23389"
+    ws02 = "ssh -N -L 33389:${var.ip_ws02}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:33389"
   }
 }
 
 output "bloodhound_tunnel" {
   description = "Tunnel vers l'interface BloodHound CE qui tourne sur Kali."
-  value       = "ssh -N -L 8080:127.0.0.1:8080 kali@${aws_instance.kali01.public_ip}   # puis http://127.0.0.1:8080"
+  value       = "ssh -N -L 8080:127.0.0.1:8080 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis http://127.0.0.1:8080"
 }
 
 output "instance_ids" {
@@ -64,7 +64,32 @@ output "ec2_original_passwords" {
   }
 }
 
-output "cout_estime_par_heure_usd" {
-  description = "Ordre de grandeur, 4 instances allumees, hors EBS et IPv4. A verifier dans le calculateur AWS."
-  value       = "~0.20 USD/h en eu-west-3 avec les types par defaut"
+output "cout_estime" {
+  description = <<-EOT
+    Ordre de grandeur du cout, types par defaut, tarif on-demand us-east-1.
+    A recouper avec le calculateur AWS : les prix changent.
+
+    Deux postes a ne pas confondre :
+      - les instances et l'IPv4 publique ne sont factures QUE machines allumees,
+      - les volumes EBS sont factures en permanence, meme instances arretees.
+    D'ou l'interet de "terraform destroy" en fin de projet, pas seulement d'un stop.
+  EOT
+  value = {
+    region = var.region
+
+    par_heure_allume = {
+      "DC01   (${var.instance_type_dc}, Windows)"              = "0.0608 USD/h"
+      "WS01   (${var.instance_type_ws01}, Windows)"            = "0.0608 USD/h"
+      "WS02   (${var.instance_type_ws02}, Windows)"            = "0.0304 USD/h"
+      "KALI01 (${var.instance_type_kali}, ${var.attacker_os})" = "0.0416 USD/h"
+      "IPv4 publique (KALI01)"                                 = "0.0050 USD/h"
+      "TOTAL"                                                  = "~0.20 USD/h"
+    }
+
+    permanent = {
+      "EBS gp3, 110 Go au total" = "~8.80 USD/mois, soit ~0.29 USD/jour"
+    }
+
+    budget_50_usd = "~8.80 USD de stockage sur un mois, il reste ~41 USD, soit environ 200 h de lab allume"
+  }
 }

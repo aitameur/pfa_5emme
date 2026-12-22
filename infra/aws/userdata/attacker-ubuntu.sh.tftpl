@@ -1,0 +1,192 @@
+#!/bin/bash
+# ===========================================================================
+# KALI01 - machine d'attaque, variante Ubuntu 24.04 LTS
+#
+# Pourquoi Ubuntu et pas Kali : l'AMI Kali vient de la Marketplace AWS, et un
+# compte AWS Academy Learner Lab n'a pas le droit d'y souscrire. Ubuntu est
+# une AMI publique ordinaire, donc toujours lancable.
+#
+# Aucun outil ne manque a l'arrivee : netexec, impacket, bloodhound-ce,
+# certipy et kerbrute s'installent par pipx depuis PyPI. Seul le confort de
+# l'environnement Kali est perdu.
+#
+# Journal : /var/log/pfa-lab-userdata.log
+# Marqueur de fin : /root/USERDATA-DONE
+# ===========================================================================
+set -x
+exec > /var/log/pfa-lab-userdata.log 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+
+# ---------------------------------------------------------------------------
+# Resolution de noms vers le DC, en filet de securite
+#
+# Le DHCP option set du VPC sert deja ${dc_ip} comme unique serveur DNS. Cette
+# entree /etc/hosts couvre la fenetre pendant laquelle le DC n'est pas encore
+# promu, et evite que apt echoue faute de resolution.
+# ---------------------------------------------------------------------------
+cat >> /etc/hosts <<HOSTS
+${dc_ip} dc01.${domain_name} dc01 ${domain_name}
+HOSTS
+
+# ---------------------------------------------------------------------------
+# Horloge
+#
+# Sans synchronisation, Kerberos refuse tout ticket au-dela de 5 minutes
+# d'ecart et renvoie KRB_AP_ERR_SKEW. 169.254.169.123 est le service Amazon
+# Time Sync : adresse link-local, aucun acces Internet requis.
+# ---------------------------------------------------------------------------
+apt-get update -y
+apt-get install -y chrony
+
+cat > /etc/chrony/conf.d/amazon-time-sync.conf <<CHRONY
+server 169.254.169.123 prefer iburst minpoll 4 maxpoll 4
+CHRONY
+
+systemctl restart chrony || systemctl restart chronyd
+
+# ---------------------------------------------------------------------------
+# Outils disponibles dans les depots Ubuntu
+# ---------------------------------------------------------------------------
+apt-get install -y \
+    nmap \
+    ldap-utils \
+    smbclient \
+    krb5-user \
+    freerdp2-x11 \
+    python3-pip \
+    pipx \
+    git \
+    jq \
+    curl \
+    unzip \
+    hashcat \
+    john \
+    dnsutils \
+    net-tools \
+    tcpdump
+
+# ---------------------------------------------------------------------------
+# Outils Active Directory, par pipx
+#
+# pipx isole chaque outil dans son propre environnement : pas de conflit de
+# dependances, et Ubuntu 24.04 interdit de toute facon pip install global
+# (PEP 668).
+# ---------------------------------------------------------------------------
+export PIPX_HOME=/opt/pipx
+export PIPX_BIN_DIR=/usr/local/bin
+
+pipx install impacket
+pipx install netexec
+pipx install certipy-ad
+pipx install bloodhound-ce
+
+# kerbrute n'existe ni dans les depots ni sur PyPI : binaire Go officiel.
+curl -fsSL -o /usr/local/bin/kerbrute \
+    https://github.com/ropnop/kerbrute/releases/latest/download/kerbrute_linux_amd64
+chmod +x /usr/local/bin/kerbrute
+
+# ---------------------------------------------------------------------------
+# Configuration Kerberos cote client
+# ---------------------------------------------------------------------------
+DOMAIN_UPPER=$(echo "${domain_name}" | tr '[:lower:]' '[:upper:]')
+
+cat > /etc/krb5.conf <<KRB
+[libdefaults]
+    default_realm = $DOMAIN_UPPER
+    dns_lookup_realm = false
+    dns_lookup_kdc = true
+
+[realms]
+    $DOMAIN_UPPER = {
+        kdc = dc01.${domain_name}
+        admin_server = dc01.${domain_name}
+    }
+
+[domain_realm]
+    .${domain_name} = $DOMAIN_UPPER
+    ${domain_name} = $DOMAIN_UPPER
+KRB
+
+# ---------------------------------------------------------------------------
+# Dictionnaire rockyou
+#
+# Absent d'Ubuntu, alors qu'il est fourni avec Kali. Indispensable pour les
+# chapitres Kerberoasting et AS-REP Roasting.
+# ---------------------------------------------------------------------------
+mkdir -p /usr/share/wordlists
+curl -fsSL -o /usr/share/wordlists/rockyou.txt.gz \
+    https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt
+mv /usr/share/wordlists/rockyou.txt.gz /usr/share/wordlists/rockyou.txt 2>/dev/null || true
+
+# Regles hashcat (best64 et consorts), elles aussi absentes d'Ubuntu.
+mkdir -p /usr/share/hashcat/rules
+for r in best64.rule d3ad0ne.rule dive.rule; do
+    curl -fsSL -o "/usr/share/hashcat/rules/$r" \
+        "https://raw.githubusercontent.com/hashcat/hashcat/master/rules/$r" || true
+done
+
+# ---------------------------------------------------------------------------
+# Arborescence des preuves
+#
+# Chaque attaque ecrit sa sortie brute horodatee dans le dossier de son
+# chapitre. C'est le livrable 2 du sujet.
+# ---------------------------------------------------------------------------
+for d in 01-architecture 02-reconnaissance 03-bloodhound 04-kerberoasting \
+         05-asrep 06-acl 07-lateral 08-durcissement 09-comparaison 10-detection; do
+    mkdir -p "/home/ubuntu/evidence/$d"
+done
+chown -R ubuntu:ubuntu /home/ubuntu/evidence
+
+# ---------------------------------------------------------------------------
+# BloodHound CE : laisse a la main
+#
+# Docker + Neo4j, c'est le gros morceau. L'installer dans le user data
+# allongerait le premier demarrage de plusieurs minutes et masquerait les
+# erreurs. A lancer quand tu en as besoin : sudo bash /root/lab-setup.sh
+# ---------------------------------------------------------------------------
+cat > /root/lab-setup.sh <<'SETUP'
+#!/bin/bash
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update -y
+apt-get install -y docker.io docker-compose-v2
+systemctl enable --now docker
+
+mkdir -p /opt/bloodhound && cd /opt/bloodhound
+curl -fsSL -o docker-compose.yml \
+    https://raw.githubusercontent.com/SpecterOps/BloodHound/main/examples/docker-compose/docker-compose.yml
+docker compose up -d
+
+echo
+echo "BloodHound CE demarre sur http://127.0.0.1:8080"
+echo "Mot de passe initial :"
+echo "  docker compose -f /opt/bloodhound/docker-compose.yml logs bloodhound | grep -i 'Initial Password'"
+echo
+echo "Depuis ton poste, ouvre le tunnel :"
+echo "  ssh -N -L 8080:127.0.0.1:8080 ubuntu@<ip-publique>"
+SETUP
+chmod +x /root/lab-setup.sh
+
+# ---------------------------------------------------------------------------
+# Aide-memoire au login
+# ---------------------------------------------------------------------------
+cat > /etc/motd <<MOTD
+
+  KALI01 - machine d'attaque du lab pfa.local  (Ubuntu 24.04)
+
+  Domaine      : ${domain_name}        DC : ${dc_ip}
+  Preuves      : ~/evidence/<chapitre>/
+  BloodHound   : sudo bash /root/lab-setup.sh
+
+  AVANT CHAQUE SEANCE :
+    sudo chronyc makestep        # sinon KRB_AP_ERR_SKEW
+    chronyc tracking
+
+  Capturer une sortie brute horodatee :
+    script -q -c "<commande>" ~/evidence/04-kerberoasting/\$(date +%Y%m%d-%H%M%S)-nom.txt
+
+MOTD
+
+touch /root/USERDATA-DONE

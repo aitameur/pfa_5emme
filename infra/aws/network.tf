@@ -109,7 +109,7 @@ resource "aws_vpc_security_group_egress_rule" "internal_all" {
 # Seule porte d'entree depuis Internet : SSH sur Kali, depuis TON IP seulement.
 resource "aws_security_group" "kali_admin" {
   name        = "pfa-lab-kali-admin"
-  description = "Acces administrateur a Kali depuis l'IP de l'etudiant"
+  description = "Acces administrateur a Kali depuis le poste etudiant"
   vpc_id      = aws_vpc.lab.id
 
   tags = { Name = "pfa-lab-kali-admin" }
@@ -121,7 +121,7 @@ resource "aws_vpc_security_group_ingress_rule" "kali_ssh" {
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
-  description       = "SSH depuis l'IP de l'etudiant - sert aussi de tunnel RDP"
+  description       = "SSH depuis le poste etudiant - sert aussi de tunnel RDP"
 }
 
 # RDP optionnel vers les machines Windows, uniquement si tu passes
@@ -131,7 +131,7 @@ resource "aws_security_group" "windows_admin" {
   count = var.assign_public_ip_windows ? 1 : 0
 
   name        = "pfa-lab-windows-admin"
-  description = "RDP direct vers les machines Windows depuis l'IP de l'etudiant"
+  description = "RDP direct vers les machines Windows depuis le poste etudiant"
   vpc_id      = aws_vpc.lab.id
 
   tags = { Name = "pfa-lab-windows-admin" }
@@ -145,5 +145,5 @@ resource "aws_vpc_security_group_ingress_rule" "windows_rdp" {
   ip_protocol       = "tcp"
   from_port         = 3389
   to_port           = 3389
-  description       = "RDP depuis l'IP de l'etudiant"
+  description       = "RDP depuis le poste etudiant"
 }

@@ -7,18 +7,21 @@ Correspondance avec la chaîne de snapshots de `CLAUDE.md` :
 
 ---
 
-## Phase 0 — Infrastructure
+## Phase 0 -- compte AWS Academy Learner Lab
+
+> Le compte est un **Learner Lab** (role `voclabs`) : region verrouillee sur `us-east-1`, session de 4 h, identifiants qui changent a chaque demarrage, pas de role IAM, pas de Marketplace.
+> **Procedure complete : [03-deploiement-aws-academy.md](03-deploiement-aws-academy.md).**
 
 | # | Tâche | Qui | État |
 |---|---|---|---|
-| 0.1 | `winget install Hashicorp.Terraform` et `Amazon.AWSCLI`, puis `aws configure` | toi | ☐ |
-| 0.2 | Accepter l'abonnement gratuit à l'AMI Kali sur la Marketplace | toi | ☐ |
-| 0.3 | Remplir `infra/aws/terraform.tfvars` (IP publique, clé SSH, mots de passe) | toi | ☐ |
-| 0.4 | `terraform init && terraform validate && terraform plan` | toi | ☐ |
+| 0.1 | `winget install Hashicorp.Terraform` et `Amazon.AWSCLI` | toi | ☐ |
+| 0.2 | **Start Lab**, attendre le point vert, puis recopier *AWS Details → AWS CLI* dans `~/.aws/credentials` — **à refaire à chaque séance** | toi | ☐ |
+| 0.3 | Remplir `infra/aws/terraform.tfvars` : `region = "us-east-1"`, `attacker_os = "ubuntu"`, IP publique, clé SSH, mots de passe | toi | ☐ |
+| 0.4 | `terraform init && terraform validate && terraform plan` — vérifier qu'**aucune ressource IAM ni budget** n'apparaît | toi | ☐ |
 | 0.5 | `terraform apply`, puis **attendre 35 min** | toi | ☐ |
 | 0.6 | Vérifier : `ldapsearch` renvoie `DC=pfa,DC=local`, `nxc smb` voit les 3 machines | toi | ☐ |
-| 0.7 | `sudo bash /root/lab-setup.sh` sur Kali (BloodHound CE, certipy, kerbrute) | toi | ☐ |
-| 0.8 | AMI de référence `pfa-*-10-lab-sain` sur les 4 instances | toi | ☐ |
+| 0.7 | `sudo bash /root/lab-setup.sh` sur la machine d'attaque (BloodHound CE) | toi | ☐ |
+| 0.8 | AMI de référence `pfa-*-10-lab-sain` sur les 4 instances, **instances arrêtées** | toi | ☐ |
 
 **Livrable :** un domaine `pfa.local` vide mais fonctionnel, et une machine d'attaque outillée.
 

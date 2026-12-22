@@ -3,9 +3,18 @@
 # ---------------------------------------------------------------------------
 
 variable "region" {
-  description = "Region AWS. eu-west-3 (Paris) pour la latence RDP depuis l'Europe/Maghreb."
+  description = <<-EOT
+    Region AWS.
+
+    us-east-1 par defaut : les comptes AWS Academy Learner Lab sont
+    VERROUILLES sur cette region. Toute autre valeur fera echouer le apply
+    avec UnauthorizedOperation.
+
+    Sur un compte AWS classique, eu-west-3 (Paris) donnerait une bien
+    meilleure latence RDP depuis l'Europe et le Maghreb.
+  EOT
   type        = string
-  default     = "eu-west-3"
+  default     = "us-east-1"
 }
 
 variable "my_ip_cidr" {
@@ -23,8 +32,23 @@ variable "my_ip_cidr" {
 }
 
 variable "ssh_public_key" {
-  description = "Contenu de ta cle publique SSH (ssh-ed25519 AAAA...), pour l'acces a Kali."
+  description = <<-EOT
+    Contenu de ta cle publique SSH, pour l'acces a la machine attaquante.
+
+    ELLE DOIT ETRE RSA, pas ED25519. AWS chiffre le mot de passe
+    Administrateur des instances Windows avec cette cle publique et ne
+    supporte que RSA pour cet usage : une cle ED25519 fait echouer
+    RunInstances avec "ED25519 key pairs are not supported with Windows AMIs".
+
+    Generation :
+      ssh-keygen -t rsa -b 4096 -f ~/.ssh/pfa_lab_rsa -N "" -C "pfa-lab"
+  EOT
   type        = string
+
+  validation {
+    condition     = startswith(var.ssh_public_key, "ssh-rsa ")
+    error_message = "La cle doit etre RSA (ssh-rsa ...). AWS refuse ED25519 sur les AMI Windows."
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -177,18 +201,34 @@ variable "auto_stop_timezone" {
 }
 
 variable "enable_auto_stop" {
-  type    = bool
-  default = true
+  description = <<-EOT
+    Arret automatique quotidien via EventBridge Scheduler.
+
+    DESACTIVE PAR DEFAUT a cause des comptes AWS Academy Learner Lab : le role
+    voclabs ne peut pas creer de role IAM, or le planificateur en exige un. Le
+    apply echouerait sur AccessDenied.
+
+    Ce n'est pas grave en Learner Lab : la session du lab s'arrete d'elle-meme
+    au bout de quelques heures et ARRETE les instances. Le garde-fou est deja
+    la, impose par la plateforme.
+
+    Sur un compte AWS classique, passe a true : c'est la protection la plus
+    utile du module.
+  EOT
+  type        = bool
+  default     = false
 }
 
 variable "enable_budget" {
   description = <<-EOT
-    Alerte budgetaire AWS Budgets. Necessite des droits de facturation que les
-    comptes etudiants/sandbox n'accordent pas toujours : passe a false si le
-    terraform apply echoue sur cette ressource.
+    Alerte budgetaire AWS Budgets.
+
+    DESACTIVE PAR DEFAUT : exige des droits de facturation que les comptes
+    etudiants et sandbox n'accordent pas. En Learner Lab, le budget restant
+    s'affiche directement sur la page du lab.
   EOT
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "budget_limit_usd" {
@@ -200,4 +240,50 @@ variable "budget_alert_email" {
   description = "Email qui recoit les alertes de budget. Vide = pas d'alerte email."
   type        = string
   default     = ""
+}
+
+# ---------------------------------------------------------------------------
+# Compatibilite sandbox
+# ---------------------------------------------------------------------------
+
+variable "ebs_encrypted" {
+  description = <<-EOT
+    Chiffrement des volumes EBS avec la cle KMS geree par AWS (aws/ebs).
+
+    DESACTIVE PAR DEFAUT : certains comptes sandbox restreignent KMS, ce qui
+    fait echouer le lancement des instances. Le lab ne contient aucune donnee
+    reelle, donc le chiffrement au repos n'y apporte rien.
+
+    Passe a true sur un compte AWS classique.
+  EOT
+  type        = bool
+  default     = false
+}
+
+# ---------------------------------------------------------------------------
+# Machine d'attaque
+# ---------------------------------------------------------------------------
+
+variable "attacker_os" {
+  description = <<-EOT
+    Image de la machine d'attaque.
+
+    "ubuntu" (defaut) : Ubuntu 24.04 LTS de Canonical. AMI publique ordinaire,
+    donc lancable dans un compte AWS Academy Learner Lab. Les outils sont
+    installes par le user data : nmap, ldap-utils, netexec, impacket,
+    bloodhound-ce, certipy, kerbrute. Compter 5 a 10 minutes au premier
+    demarrage.
+
+    "kali" : l'AMI Kali officielle, tout est deja installe. Elle vient de la
+    Marketplace AWS : sur un compte classique il faut accepter l'abonnement
+    gratuit une fois, et en Learner Lab elle echouera -- le role voclabs n'a
+    pas le droit aws-marketplace:Subscribe.
+  EOT
+  type        = string
+  default     = "ubuntu"
+
+  validation {
+    condition     = contains(["ubuntu", "kali"], var.attacker_os)
+    error_message = "Valeurs acceptees : ubuntu ou kali."
+  }
 }

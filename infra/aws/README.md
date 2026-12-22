@@ -242,6 +242,7 @@ aws ec2 describe-images --region eu-west-3 --owners self \
 
 | Symptôme | Cause et remède |
 |---|---|
+| `AuthFailure` sur un appel EC2, mais `aws sts get-caller-identity` passe | Horloge locale décalée de plus de 5 min : la signature SigV4 est rejetée. `sts get-caller-identity` n'exige aucune permission et masque le problème. Mesure l'écart contre l'en-tête `Date` de `https://sts.us-east-1.amazonaws.com/`, puis lance `scripts\Repair-HostClock.ps1` en administrateur |
 | `OptInRequired` sur l'AMI Kali | Abonnement Marketplace non accepté — voir §2 |
 | `AccessDenied` sur `aws_budgets_budget` | Compte sans droits de facturation. Passe `enable_budget = false` |
 | WS01 reste en WORKGROUP | Lis `C:\lab\logs\stage2.log`. Dans 9 cas sur 10 : DC01 pas encore promu, attends |
