@@ -61,7 +61,10 @@ function Get-LabOuPath {
 
 function Write-LabLog {
     param(
-        [Parameter(Mandatory)][string]$Message,
+        # AllowEmptyString : Write-LabLog '' sert a aerer la sortie. Sans cet
+        # attribut, un parametre Mandatory de type [string] rejette la chaine
+        # vide et le script s'arrete en fin de parcours.
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Message,
         [ValidateSet('INFO', 'OK', 'SKIP', 'WARN', 'VULN', 'FIX')]
         [string]$Level = 'INFO'
     )

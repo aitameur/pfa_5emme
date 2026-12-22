@@ -297,3 +297,49 @@ variable "ssh_private_key_path" {
   type        = string
   default     = "~/.ssh/pfa_lab_rsa"
 }
+
+variable "ssm_instance_profile" {
+  description = <<-EOT
+    Profil d'instance a attacher a la machine attaquante pour activer
+    AWS Systems Manager Session Manager.
+
+    Pourquoi : SSM permet d'ouvrir un transfert de port vers les machines du
+    lab SANS AUCUNE REGLE ENTRANTE. L'agent SSM sort vers les endpoints AWS,
+    il n'ecoute rien. On peut donc supprimer la regle SSH 22 et fermer
+    completement le security group en entree.
+
+    Avantages sur le tunnel SSH :
+      - zero port ouvert, donc rien a scanner ;
+      - fonctionne quelle que soit l'adresse IP source, donc plus besoin de
+        mettre a jour my_ip_cidr quand la connexion change ;
+      - authentification par identifiants AWS, pas par fichier de cle ;
+      - chaque session est tracee dans CloudTrail.
+
+    Sur AWS Academy Learner Lab, le seul profil utilisable est
+    "LabInstanceProfile" (role LabRole) : le role voclabs ne peut pas en creer.
+
+    Reserve a documenter dans le rapport : attacher ce profil depose des
+    identifiants AWS accessibles par le service de metadonnees de l'instance.
+    KALI01 n'est pas membre du domaine vulnerable et n'est joignable que par
+    l'etudiant, donc le risque reste faible.
+
+    Mettre "" pour ne pas attacher de profil.
+  EOT
+  type        = string
+  default     = "LabInstanceProfile"
+}
+
+variable "enable_ssh_ingress" {
+  description = <<-EOT
+    Ouvre SSH 22 vers la machine attaquante depuis my_ip_cidr.
+
+    Passer a false une fois SSM verifie fonctionnel : le laboratoire n'a alors
+    plus aucun port ouvert en entree. C'est l'etat a montrer dans le chapitre
+    durcissement du rapport.
+
+    Garde-le a true tant que SSM n'est pas confirme, sous peine de perdre
+    l'acces a l'instance.
+  EOT
+  type        = bool
+  default     = true
+}

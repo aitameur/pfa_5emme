@@ -63,6 +63,40 @@ VMRUN="/c/Program Files (x86)/VMware/VMware Workstation/vmrun.exe"
 "$VMRUN" listSnapshots  "D:\\VMs\\DC01\\DC01.vmx"
 ```
 
+### Reaching the lab on AWS
+
+No lab machine has a public IP. Access goes through **SSM Session Manager**, which
+opens an outbound channel from KALI01 (the only instance carrying
+`LabInstanceProfile`) and forwards a local port to a private one. No inbound
+firewall rule is involved.
+
+```powershell
+# Terminal 1 - keep it open, wait for "Waiting for connections..."
+aws ssm start-session --region us-east-1 --target <kali-instance-id> --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters '{\"host\":[\"10.10.10.10\"],\"portNumber\":[\"3389\"],\"localPortNumber\":[\"13389\"]}'
+
+# Terminal 2
+mstsc scripts\00-infra\DC01-via-ssm.rdp
+```
+
+Full procedure, port map for WS01/WS02 and the `.rdp` format traps:
+[scripts/00-infra/DC01-via-ssm.md](scripts/00-infra/DC01-via-ssm.md).
+
+**Run scripts from `C:\lab\scripts` on the target, never from `\\tsclient\`.**
+The `.rdp` file redirects the host drive so the repo is readable from DC01, but
+executing over that share is fragile: Windows flags network files as untrusted,
+and a dropped SSM tunnel aborts the script mid-run, leaving a half-built
+directory. Copy first, unblock, then run:
+
+```powershell
+Copy-Item -Recurse -Force "\\tsclient\C\...\pfa_5emme\scripts" "C:\lab\scripts"
+Get-ChildItem C:\lab\scripts -Recurse -Filter *.ps1 | Unblock-File
+```
+
+**Disable QuickEdit before any recorded session.** Clicking inside a PowerShell
+console puts it in selection mode (title becomes `Select ...`) and **freezes all
+output** until Esc is pressed. It will ruin a demo take.
+`Set-ItemProperty HKCU:\Console QuickEdit 0` - applies to new consoles only.
+
 ### Health check of the lab
 
 From KALI01:
@@ -88,7 +122,16 @@ nltest /dsgetdc:pfa.local
 - `tasks.md` — the assignment statement. Read-only reference; do not edit or reformat it.
 - `lab/` — lab documentation, numbered `NN-topic.md` in deployment order.
 - `infra/aws/` — Terraform for the optional AWS deployment of the same lab. Read `infra/aws/README.md` before touching it. VMware remains the primary environment; AWS is a second deployment target and a report chapter, not a replacement.
-- Not created yet, expected as the project progresses: `scripts/` (PowerShell for DC build and for the intentional misconfigurations, shell for the attack runs), `evidence/` (raw output, screenshots), `report/` (LaTeX sources).
+- `scripts/` - `00-infra/` (DC promotion, domain join, member firewall, RDP access),
+  `01-build-ad.ps1` (healthy directory), `02-vulnerable/` (the misconfigurations,
+  orchestrated by `Invoke-MakeVulnerable.ps1`), `03-attaques/` and `04-durcissement/`.
+  Every script dot-sources `00-common.ps1` and is idempotent.
+- `evidence/` - raw output and screenshots, one folder per report chapter.
+  Masking policy is in `lab/05-sequence-captures-deploiement.md`: private IPs,
+  hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the
+  student's personal public IP and the AWS account ID are masked. Over-masking
+  destroys the evidentiary value of a capture.
+- Not created yet: `report/` (LaTeX sources).
 - Deliverable 3 means **anything done through a GUI must end up as a script** that reproduces it. When a step is performed by hand in the Server Manager or in `dsa.msc`, write the equivalent PowerShell before moving on.
 - Every attack recorded for the report carries: the exact command, raw unedited output, a timestamp, and which snapshot it ran from.
 

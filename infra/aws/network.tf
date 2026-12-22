@@ -116,6 +116,10 @@ resource "aws_security_group" "kali_admin" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "kali_ssh" {
+  # Supprimable des que SSM Session Manager est verifie : passer
+  # enable_ssh_ingress a false laisse le lab sans aucun port entrant.
+  count = var.enable_ssh_ingress ? 1 : 0
+
   security_group_id = aws_security_group.kali_admin.id
   cidr_ipv4         = var.my_ip_cidr
   ip_protocol       = "tcp"

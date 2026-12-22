@@ -210,6 +210,10 @@ resource "aws_instance" "kali01" {
   key_name                    = aws_key_pair.lab.key_name
   associate_public_ip_address = true
 
+  # Active AWS Systems Manager Session Manager : transfert de port vers les
+  # machines du lab sans aucune regle entrante. Voir var.ssm_instance_profile.
+  iam_instance_profile = var.ssm_instance_profile != "" ? var.ssm_instance_profile : null
+
   vpc_security_group_ids = [
     aws_security_group.lab_internal.id,
     aws_security_group.kali_admin.id,
