@@ -11,16 +11,106 @@ Le mode opératoire à suivre est
 chaque commande y est donnée seule, avec la sortie attendue et ce qu'elle
 démontre. C'est ce qui se présente en soutenance et ce qui se filme.
 
-Les scripts de ce dossier ne servent **pas** à mener la campagne. Ils existent
-pour une seule chose : **rejouer les mêmes commandes à l'identique** après
-durcissement, pour la comparaison `20-vulnerable` / `30-corrige` exigée par le
-sujet. Là, l'égalité stricte des commandes compte plus que la démonstration, et
-une divergence de frappe fausserait le diff.
+Les scripts de ce dossier ne servent **pas** à découvrir quoi que ce soit. Ils
+**rejouent** ce qui a déjà été fait à la main, pour les deux seuls besoins où
+l'automatisation est la bonne réponse :
+
+1. **la comparaison `20-vulnerable` / `30-corrige`** exigée par le sujet — là,
+   l'égalité stricte des commandes compte plus que la démonstration, et une
+   divergence de frappe fausserait le diff ;
+2. **la vidéo de démonstration** — `MODE_DEMO=1` affiche chaque commande,
+   laisse défiler la sortie et interprète le résultat à l'écran.
 
 | Fichier | Rôle | Chapitre de preuves |
 |---|---|---|
-| `00-commun.sh` | bibliothèque à sourcer : cibles, journalisation, `trace()` | — |
-| `01-reconnaissance.sh` | rejeu automatisé de la phase 3.1, pour la comparaison | `evidence/02-reconnaissance/` |
+| `00-commun.sh` | bibliothèque à sourcer : cibles, `trace()`, butin, mode démo | — |
+| `campagne-complete.sh` | **enchaîne les huit phases** et produit le récapitulatif | toutes |
+| `01-reconnaissance.sh` | reconnaissance anonyme puis authentifiée | `evidence/02-reconnaissance/` |
+| `02-asrep-roasting.sh` | AS-REP Roasting, le premier compte sans identifiant | `evidence/05-asrep/` |
+| `03-kerberoasting.sh` | Kerberoasting, dictionnaire puis attaque hybride ciblée | `evidence/04-kerberoasting/` |
+| `04-delegation.sh` | première voie vers DCSync, par la délégation contrainte | `evidence/06-acl/` |
+| `05-acl-dcsync.sh` | seconde voie, chaîne d'ACL en quatre sauts | `evidence/06-acl/` |
+| `06-golden-ticket.sh` | ticket forgé pour un compte inexistant | `evidence/06-acl/` |
+| `07-mouvement-lateral.sh` | RBCD vers WS02, secrets locaux du poste | `evidence/07-lateral/` |
+| `08-bloodhound.sh` | collecte complète de l'annuaire | `evidence/03-bloodhound/` |
+
+## Lancer la campagne
+
+```bash
+./campagne-complete.sh
+```
+
+```bash
+ETAT_LAB=30-corrige ./campagne-complete.sh
+```
+
+```bash
+MODE_DEMO=1 ./campagne-complete.sh
+```
+
+Le mode démo marque une pause entre les étapes. Pour un enregistrement d'un
+seul tenant, sans interaction :
+
+```bash
+MODE_DEMO=1 PAUSE_DEMO=0 ./campagne-complete.sh
+```
+
+Une sélection de phases :
+
+```bash
+./campagne-complete.sh 1 2 3
+```
+
+## Le butin, et pourquoi la cascade d'arrêts *est* le résultat
+
+Aucun identifiant n'est écrit en dur dans les phases. Chaque phase **dépose
+dans un fichier de butin** ce qu'elle a réellement arraché à l'annuaire, et
+les suivantes le lisent.
+
+C'est ce mécanisme qui rend la campagne rejouable telle quelle après
+durcissement. Sans lui, sur `30-corrige`, la phase 2 ne casserait rien et la
+phase 3 échouerait sur une authentification — avec un message qui ne dirait
+rien de la cause. Avec lui, la phase 3 s'arrête en annonçant **« chaîne rompue
+en amont »** et nomme le maillon manquant.
+
+Le récapitulatif distingue donc trois états, et la nuance est tout le propos
+du chapitre 7 du rapport :
+
+| État | Signification |
+|---|---|
+| `REUSSIE` | la phase a obtenu ce qu'elle visait |
+| `ROMPUE` | la phase n'a **même pas pu démarrer** : un correctif l'a privée de son prérequis |
+| `ECHEC(n)` | la commande a échoué pour une raison technique — à diagnostiquer, ce n'est pas un résultat |
+
+Porter `ROMPUE` au tableau comparatif, et non « la commande a échoué » : le
+correctif n'a pas rendu l'attaque difficile, il l'a rendue **sans objet**.
+
+## Deux pièges qui ont coûté du temps, encodés dans les scripts
+
+**`KRB5CCNAME` laissée en place.** Une variable d'environnement oubliée par une
+phase précédente fait échouer `getST.py` sur `KDC_ERR_TGT_REVOKED`, message qui
+désigne une révocation inexistante. Les phases 4 et 7 font `unset KRB5CCNAME`
+avant toute demande de ticket.
+
+**`rbcd.py` réclame MD4.** Ubuntu 24.04 livre OpenSSL 3, qui a retiré MD4 ; le
+chemin LDAP d'Impacket n'a pas de repli, alors que son chemin SMB en a un — ce
+qui explique qu'`addcomputer.py` fonctionne juste à côté. La phase 7 passe donc
+par `bloodyAD`.
+
+Plus généralement : **ne jamais conclure qu'une attaque échoue sur le message
+d'un seul outil.** `netexec -k --use-kcache` a rendu
+`STATUS_MORE_PROCESSING_REQUIRED` avec un ticket forgé parfaitement valide,
+là où `secretsdump.py` réussissait avec le même cache.
+
+## Ce que les scripts modifient
+
+Les phases **5** et **7** écrivent dans l'annuaire : appartenance ajoutée, mot
+de passe réinitialisé, deux entrées de contrôle d'accès posées, compte machine
+créé. L'annuaire **ne revient pas seul** à son état initial.
+
+Avant toute mesure comparative, relancer une instance depuis
+`ami-0776ebb2558d996a3` — sur AWS ce n'est pas un retour de snapshot mais une
+nouvelle instance avec `--private-ip-address 10.10.10.10`.
 
 ## Le contrat de traçabilité
 

@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+#
+# Campagne complete : de la reconnaissance a la compromission du domaine.
+#
+# Enchaine les huit phases dans l'ordre, sur KALI01. Deux usages.
+#
+#   REJEU COMPARATIF (par defaut, muet et rapide)
+#     Rejouer a l'identique sur 30-corrige ce qui a ete fait sur
+#     20-vulnerable. Ici l'EGALITE STRICTE des commandes compte plus que la
+#     demonstration : c'est elle qui rend la comparaison opposable.
+#
+#   DEMONSTRATION (MODE_DEMO=1)
+#     Pour l'enregistrement video. Affiche chaque commande, laisse defiler la
+#     sortie, interprete le resultat et marque une pause entre les etapes.
+#
+# POURQUOI CE SCRIPT EXISTE, alors que l'intrusion a ete menee a la main.
+# Les commandes ont ete decouvertes, diagnostiquees et jouees une par une --
+# c'est la que s'est faite la comprehension, et c'est ce qui se defend devant
+# un jury. Ce script ne remplace pas ce travail : il le REJOUE, pour deux
+# besoins ou l'automatisation est au contraire la bonne reponse, la
+# comparaison avant/apres et la video.
+#
+# LA CASCADE D'ARRETS EST LE RESULTAT. Chaque phase depose dans un fichier de
+# butin ce qu'elle a reellement arrache. Sur 30-corrige, la phase 2 n'obtient
+# rien, et les suivantes annoncent « chaine rompue en amont » en nommant le
+# maillon manquant -- au lieu d'echouer sur une authentification avec un
+# message trompeur. Cette cascade alimente directement le tableau comparatif
+# du chapitre 7 du rapport.
+#
+# Usage :
+#   ./campagne-complete.sh                          # rejeu sur 20-vulnerable
+#   ETAT_LAB=30-corrige ./campagne-complete.sh      # rejeu apres durcissement
+#   MODE_DEMO=1 ./campagne-complete.sh              # demonstration, avec pauses
+#   MODE_DEMO=1 PAUSE_DEMO=0 ./campagne-complete.sh # demonstration continue
+#   ./campagne-complete.sh 1 2 3                    # seulement ces phases
+#
+cd "$(dirname "$0")" || exit 1
+source ./00-commun.sh
+
+# --------------------------------------------------------------------------
+# Phases
+# --------------------------------------------------------------------------
+PHASES=(
+    "1|01-reconnaissance.sh|Reconnaissance, anonyme puis authentifiee"
+    "2|02-asrep-roasting.sh|AS-REP Roasting : le premier compte, sans identifiant"
+    "3|03-kerberoasting.sh|Kerberoasting : les comptes de service"
+    "4|04-delegation.sh|Premiere voie : abus de delegation contrainte"
+    "5|05-acl-dcsync.sh|Seconde voie : chaine d'ACL jusqu'a DCSync"
+    "6|06-golden-ticket.sh|Persistance : ticket forge pour un compte inexistant"
+    "7|07-mouvement-lateral.sh|Mouvement lateral : RBCD vers WS02"
+    "8|08-bloodhound.sh|Cartographie automatique de l'annuaire"
+)
+
+SELECTION=("$@")
+[ ${#SELECTION[@]} -eq 0 ] && SELECTION=(1 2 3 4 5 6 7 8)
+
+# --------------------------------------------------------------------------
+# En-tete
+# --------------------------------------------------------------------------
+banniere "CAMPAGNE D'INTRUSION -- $DOMAINE_FQDN -- etat $ETAT_LAB"
+
+log "Attaquant : $(hostname) / $(hostname -I 2>/dev/null | awk '{print $1}')"
+log "Cibles    : $CIBLES"
+log "Preuves   : $RACINE_PREUVES"
+log "Butin     : $BUTIN"
+log "Mode      : $([ "$MODE_DEMO" = '1' ] && echo 'DEMONSTRATION' || echo 'rejeu comparatif')"
+log ''
+
+if [ "$ETAT_LAB" = '20-vulnerable' ]; then
+    log "Les phases 5 et 7 ECRIVENT dans l'annuaire : appartenance ajoutee," WARN
+    log "mot de passe reinitialise, entrees de controle d'acces posees," WARN
+    log "compte machine cree. L'annuaire ne revient pas seul a son etat" WARN
+    log 'initial. Avant toute mesure comparative, relancer une instance' WARN
+    log 'depuis ami-0776ebb2558d996a3.' WARN
+    log ''
+fi
+
+# Un butin vide a chaque campagne : sinon une execution precedente ferait
+# croire qu'une phase a reussi alors qu'elle vient d'echouer. C'est
+# exactement le faux positif qui ruinerait la comparaison.
+if [ -f "$BUTIN" ]; then
+    mv -f "$BUTIN" "$BUTIN.$(date -u '+%Y%m%d-%H%M%S').bak"
+    log 'Butin precedent archive : la campagne repart de zero.' OK
+fi
+butin_init
+
+if [ "$MODE_DEMO" = '1' ] && [ "$PAUSE_DEMO" = '1' ]; then
+    printf '\n%s  Pret a enregistrer. [Entree pour demarrer]%s ' "$_c_info" "$_c_off"
+    read -r _
+fi
+
+# --------------------------------------------------------------------------
+# Execution
+# --------------------------------------------------------------------------
+DEBUT=$(date -u +%s)
+declare -a RESUME=()
+
+for entree in "${PHASES[@]}"; do
+    IFS='|' read -r num fichier titre <<< "$entree"
+
+    # Phase demandee ?
+    retenue=0
+    for s in "${SELECTION[@]}"; do [ "$s" = "$num" ] && retenue=1; done
+    [ $retenue -eq 1 ] || continue
+
+    if [ ! -x "./$fichier" ] && [ ! -f "./$fichier" ]; then
+        log "Phase $num : $fichier introuvable." ERR
+        RESUME+=("$num|ABSENT|$titre")
+        continue
+    fi
+
+    banniere "Phase $num -- $titre"
+
+    bash "./$fichier"
+    code=$?
+
+    case $code in
+        0) etat='REUSSIE' ;;
+        2) etat='ROMPUE'  ;;   # prerequis absent : voir exiger_butin()
+        *) etat="ECHEC($code)" ;;
+    esac
+    RESUME+=("$num|$etat|$titre")
+
+    log ''
+    case $code in
+        0) log "Phase $num terminee." OK ;;
+        2) log "Phase $num : chaine rompue en amont." VULN ;;
+        *) log "Phase $num : code $code." WARN ;;
+    esac
+
+    pause_demo
+done
+
+DUREE=$(( $(date -u +%s) - DEBUT ))
+
+# --------------------------------------------------------------------------
+# Recapitulatif
+# --------------------------------------------------------------------------
+banniere "RECAPITULATIF -- etat $ETAT_LAB"
+
+printf '%-5s %-12s %s\n' 'N' 'Etat' 'Phase'
+printf '%-5s %-12s %s\n' '---' '-----------' '--------------------------------------------'
+for r in "${RESUME[@]}"; do
+    IFS='|' read -r num etat titre <<< "$r"
+    couleur="$_c_ok"
+    [ "$etat" = 'ROMPUE' ] && couleur="$_c_vuln"
+    case "$etat" in ECHEC*) couleur="$_c_err" ;; esac
+    printf '%-5s %s%-12s%s %s\n' "$num" "$couleur" "$etat" "$_c_off" "$titre"
+done
+
+printf '\n'
+log "Duree : $((DUREE / 60)) min $((DUREE % 60)) s"
+log ''
+
+# --------------------------------------------------------------------------
+# Lecture du resultat
+# --------------------------------------------------------------------------
+NB_ROMPUES=0
+for r in "${RESUME[@]}"; do
+    [ "$(printf '%s' "$r" | cut -d'|' -f2)" = 'ROMPUE' ] && NB_ROMPUES=$((NB_ROMPUES + 1))
+done
+
+if [ "$ETAT_LAB" = '20-vulnerable' ]; then
+    if [ -n "$(butin_lire 'KRBTGT_NT')" ]; then
+        log 'DOMAINE COMPROMIS.' VULN
+        log "Condensat de krbtgt : $(butin_lire 'KRBTGT_NT')" VULN
+        [ -n "$(butin_lire 'VOIE_DELEGATION')" ] && [ -n "$(butin_lire 'VOIE_ACL')" ] && {
+            log ''
+            log 'Les DEUX voies ont abouti, sur le meme secret. Elles sont' VULN
+            log 'techniquement sans rapport : corriger une seule des deux ne' VULN
+            log 'protegerait pas le domaine.' VULN
+        }
+    else
+        log "Le domaine n'a pas ete compromis. Verifie que l'etat" WARN
+        log '20-vulnerable est bien applique sur DC01.' WARN
+    fi
+else
+    log "$NB_ROMPUES phase(s) arretee(s) faute de prerequis." OK
+    log ''
+    log "Ce n'est pas une suite d'echecs techniques : chaque arret signale" OK
+    log "qu'un correctif a prive l'attaque de ce dont elle avait besoin" OK
+    log "pour seulement demarrer. C'est cette lecture-la qui doit figurer" OK
+    log 'au tableau comparatif, et non « la commande a echoue ».' OK
+fi
+
+log ''
+log '--- Rapatriement des preuves vers le poste de travail ---'
+log ''
+log "  tar czf ~/preuves-$ETAT_LAB.tgz -C $RACINE_PREUVES ."
+log ''
+log 'Puis, depuis le poste, par le tunnel de session managee :'
+log "  scp -P 2222 -i ~/.ssh/pfa_lab_rsa ubuntu@127.0.0.1:~/preuves-$ETAT_LAB.tgz ."
+log ''
+log "Preuves : $RACINE_PREUVES"
+log "Butin   : $BUTIN"
