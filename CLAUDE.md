@@ -30,6 +30,61 @@ Domain `pfa.local` / NetBIOS `PFA`. Segment `10.10.10.0/24` on **VMnet2, Host-on
 
 Rationale, per-phase RAM budget, deployment order and verification steps: [lab/01-architecture-lab.md](lab/01-architecture-lab.md). Keep that document and this table in sync.
 
+## Where the project stands
+
+Read [lab/00-feuille-de-route.md](lab/00-feuille-de-route.md) first: its header section
+carries the live progress and what to do at the start of a session. This block holds only
+the identifiers, which change rarely.
+
+**As of 2026-12-22 the lab lives on AWS, not on VMware**, and it is in state
+`20-vulnerable`: domain deployed, directory populated, all six vulnerability scenarios
+applied. The VMware topology above remains the reference design and the report's primary
+narrative; it has not been built.
+
+| | |
+|---|---|
+| Account / region | `846367171758` · `us-east-1` (Learner Lab, 4-hour sessions) |
+| VPC / subnet | `vpc-05dd77cbee38217ad` · `subnet-0793601c4768ddcc3` |
+| DC01 | `i-0c7a2702639a69981` · `10.10.10.10` |
+| WS01 / WS02 | `i-02fe8b5516f00ec10` · `i-02b25b67049e46a3d` |
+| KALI01 (Ubuntu 24.04) | `i-0055b161b4dcc7115` · `10.10.10.100` · the only SSM entry point |
+| AMI `10-lab-sain` | `ami-065c0790ef6a772e7` |
+| AMI `20-vulnerable` | `ami-0776ebb2558d996a3` |
+
+Instance ids survive a session restart; **public IPs do not** — re-run `terraform apply`
+to recover KALI01's. AMI registry and the restore procedure, which is *not* a snapshot
+revert on AWS: [lab/06-etats-du-lab.md](lab/06-etats-du-lab.md).
+
+### Traps this project has already hit
+
+Each cost real time; all are fixed in the code, listed so they are not reintroduced.
+
+- **`[ordered]@{ 1 = ... }`** — an OrderedDictionary indexed with an *integer* resolves by
+  **position**, not by key. `$d[1]` returns the second entry. Use string keys.
+- **`Set-StrictMode -Version Latest`** is set in `scripts/00-common.ps1`. Reading a
+  property off a possibly empty collection (`(...).GpoLinks.DisplayName`) throws. Wrap in
+  `@(...)` and pipe through `ForEach-Object`.
+- **`powershell.exe -File script.ps1 -Only 5,6`** passes `"5,6"` as one string, which casts
+  to the integer `56` (comma read as a thousands separator). Declare such parameters
+  `[string[]]` and split them yourself.
+- **A `.rdp` file accepts no comments**, needs CRLF endings and UTF-16 LE with BOM. A `;`
+  line yields *An error occurred while loading from file*.
+- **A mandatory `[string]` parameter rejects the empty string.** `Write-LabLog ''` needs
+  `[AllowEmptyString()]`.
+- **Member servers close 135/139/445 by default**, which silently blocks every lateral
+  movement tool. `scripts/00-infra/Set-MemberFirewall.ps1` opens them by GPO — healthy
+  baseline, *not* a vulnerability.
+- **AWS refuses ED25519 key pairs on Windows AMIs**; the Administrator password is
+  encrypted with the public key, so RSA is required.
+- **Clock skew on the host** produces `AuthFailure` on EC2 calls while
+  `sts get-caller-identity` still succeeds. `scripts/Repair-HostClock.ps1`.
+- **`pipx install netexec` fails** — NetExec is not on PyPI under that name. Install
+  with `pipx install git+https://github.com/Pennyw0rth/NetExec`.
+- **An AMI is a template, not a snapshot.** Restoring `20-vulnerable` means terminating
+  the instance and launching a new one with `--private-ip-address 10.10.10.10`; the
+  instance id changes. `lab/06-etats-du-lab.md`.
+
+
 ## Host constraints already decided — do not re-propose alternatives
 
 - **15,7 Go of host RAM.** The 4 VMs never run simultaneously except for the lateral-movement phase. The phase-by-phase table in the lab doc is the allocation plan. BloodHound analysis runs **offline on Kali alone** from collected JSON.
@@ -41,7 +96,11 @@ Rationale, per-phase RAM budget, deployment order and verification steps: [lab/0
 ## Rules that silently break an AD lab
 
 - **One DNS server, `10.10.10.10`, on every domain machine including Kali.** No public resolver as secondary — as soon as Windows falls back to it, `_ldap._tcp.dc._msdcs.pfa.local` fails and domain join or Kerberos enumeration dies with a misleading error.
-- **Kerberos rejects a skew over 5 minutes.** Sync Kali to the DC at the start of every test session, otherwise roasting returns `KRB_AP_ERR_SKEW`.
+- **Kerberos rejects a skew over 5 minutes.** Sync Kali at the start of every test
+  session, otherwise roasting returns `KRB_AP_ERR_SKEW`. On the AWS deployment
+  `ntpdate` is gone (Ubuntu 24.04): use `sudo chronyc -a makestep`, which syncs against
+  the AWS time service at `169.254.169.123` — as does DC01, so both stay accurate.
+  `scripts/03-attaques/00-commun.sh` checks the skew against the DC and aborts over 120 s.
 - **Revert to the `20-vulnerable` snapshot before each test series.** Attacks leave locked accounts, cached tickets and log noise that contaminate the next run.
 - **Take snapshots powered off** (a live snapshot also writes 3–4 Go of RAM to disk). Max 3 per VM, ~100 Go total budget on `D:`.
 - Leave the Windows firewall **on** on DC01 and the workstations; the AD role opens what it needs.
@@ -101,7 +160,7 @@ output** until Esc is pressed. It will ruin a demo take.
 
 From KALI01:
 ```bash
-sudo ntpdate 10.10.10.10                                      # do this first, every session
+sudo chronyc -a makestep                                      # do this first, every session
 nmap -sV -p 53,88,135,139,389,445,464,636,3268,3389 10.10.10.10
 ldapsearch -x -H ldap://10.10.10.10 -s base namingcontexts    # must return DC=pfa,DC=local
 nxc ldap 10.10.10.10 -u <user> -p <pass>
@@ -124,8 +183,10 @@ nltest /dsgetdc:pfa.local
 - `infra/aws/` — Terraform for the optional AWS deployment of the same lab. Read `infra/aws/README.md` before touching it. VMware remains the primary environment; AWS is a second deployment target and a report chapter, not a replacement.
 - `scripts/` - `00-infra/` (DC promotion, domain join, member firewall, RDP access),
   `01-build-ad.ps1` (healthy directory), `02-vulnerable/` (the misconfigurations,
-  orchestrated by `Invoke-MakeVulnerable.ps1`), `03-attaques/` and `04-durcissement/`.
-  Every script dot-sources `00-common.ps1` and is idempotent.
+  orchestrated by `Invoke-MakeVulnerable.ps1`) and `04-durcissement/` — PowerShell, run
+  on DC01, each dot-sourcing `00-common.ps1` and idempotent. `03-attaques/` is
+  **bash, run on KALI01**: `00-commun.sh` is sourced for the targets and for `trace()`,
+  which enforces the evidence contract below. See `scripts/03-attaques/README.md`.
 - `evidence/` - raw output and screenshots, one folder per report chapter.
   Masking policy is in `lab/05-sequence-captures-deploiement.md`: private IPs,
   hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the

@@ -7,6 +7,52 @@ Correspondance avec la chaîne de snapshots de `CLAUDE.md` :
 
 ---
 
+## Où on en est — 2026-12-22
+
+**État atteint : `20-vulnerable`.** Le domaine `pfa.local` est déployé sur AWS, peuplé,
+et les six scénarios de vulnérabilité sont appliqués.
+
+| | |
+|---|---|
+| Phase 0 — infrastructure | ✅ sauf AMI des 4 instances (seul DC01 en a une) |
+| Phase 1 — annuaire sain | ✅ complet, figé dans `ami-065c0790ef6a772e7` |
+| Phase 2 — vulnérabilités | ✅ les 6 scénarios appliqués le 2026-12-22 à 13:14 UTC, figés dans `ami-0776ebb2558d996a3` |
+| Phase 3 — attaques | 🟡 outillage écrit (`scripts/03-attaques/`), reconnaissance à lancer depuis KALI01 |
+| Phases 4 à 6 | ⬜ |
+
+**Chapitre 1 des preuves : 16 pièces sur 17.** Il manque `05-terraform-apply.txt`.
+Inventaire détaillé : [../evidence/01-architecture/notes.md](../evidence/01-architecture/notes.md).
+
+**À faire en début de prochaine séance**
+
+Les quatre instances sont **arrêtées, pas détruites** : disques et adresses privées
+conservés. Ce n'est donc pas un redéploiement, et `terraform apply` est inutile.
+
+```powershell
+# 1. Start Lab sur AWS Academy, puis recopier les identifiants (ils changent)
+aws ec2 start-instances --region us-east-1 --instance-ids i-0c7a2702639a69981 i-02fe8b5516f00ec10 i-02b25b67049e46a3d i-0055b161b4dcc7115
+
+# 2. Relire la nouvelle IP publique de KALI01 (auto-attribuée, elle change)
+aws ec2 describe-instances --region us-east-1 --instance-ids i-0055b161b4dcc7115 --query "Reservations[].Instances[].PublicIpAddress" --output text
+```
+
+3. Laisser 3 à 4 minutes aux machines Windows pour démarrer les services AD
+4. Recaler l'horloge depuis Kali : `sudo chronyc -a makestep` (`ntpdate` n'existe plus)
+5. Les GPO sont déjà appliquées sur WS01 et WS02 (`gpupdate /force` du 2026-12-22
+   13:28 UTC) — WDigest et les administrateurs locaux sont actifs, inutile de recommencer
+6. Copier les scripts d'attaque sur Kali et lancer la reconnaissance :
+   voir [../scripts/03-attaques/README.md](../scripts/03-attaques/README.md)
+
+**Restes en suspens, à trancher**
+
+- `g.renard` est dans l'OU Commercial mais absent de `GG_Commercial` — oubli conservé
+  en l'état, à documenter comme dérive d'audit ou à corriger
+- Écart 1 du cahier des charges : relations de confiance. Un domaine unique n'y répond
+  pas. Voir [04-conformite-cahier-des-charges.md](04-conformite-cahier-des-charges.md)
+- Cinq captures originales en double dans `evidence/01-architecture/`, à supprimer
+
+---
+
 ## Phase 0 -- compte AWS Academy Learner Lab
 
 > Le compte est un **Learner Lab** (role `voclabs`) : region verrouillee sur `us-east-1`, session de 4 h, identifiants qui changent a chaque demarrage, pas de role IAM, pas de Marketplace.
@@ -14,12 +60,12 @@ Correspondance avec la chaîne de snapshots de `CLAUDE.md` :
 
 | # | Tâche | Qui | État |
 |---|---|---|---|
-| 0.1 | `winget install Hashicorp.Terraform` et `Amazon.AWSCLI` | toi | ☐ |
-| 0.2 | **Start Lab**, attendre le point vert, puis recopier *AWS Details → AWS CLI* dans `~/.aws/credentials` — **à refaire à chaque séance** | toi | ☐ |
-| 0.3 | Remplir `infra/aws/terraform.tfvars` : `region = "us-east-1"`, `attacker_os = "ubuntu"`, IP publique, clé SSH, mots de passe | toi | ☐ |
-| 0.4 | `terraform init && terraform validate && terraform plan` — vérifier qu'**aucune ressource IAM ni budget** n'apparaît | toi | ☐ |
-| 0.5 | `terraform apply`, puis **attendre 35 min** | toi | ☐ |
-| 0.6 | Vérifier : `ldapsearch` renvoie `DC=pfa,DC=local`, `nxc smb` voit les 3 machines | toi | ☐ |
+| 0.1 | `winget install Hashicorp.Terraform` et `Amazon.AWSCLI` | toi | ☑ |
+| 0.2 | **Start Lab**, attendre le point vert, puis recopier *AWS Details → AWS CLI* dans `~/.aws/credentials` — **à refaire à chaque séance** | toi | ☑ |
+| 0.3 | ☑ Remplir `infra/aws/terraform.tfvars` : `region = "us-east-1"`, `attacker_os = "ubuntu"`, IP publique, clé SSH, mots de passe | toi | ☐ |
+| 0.4 | `terraform init && terraform validate && terraform plan` — vérifier qu'**aucune ressource IAM ni budget** n'apparaît | toi | ☑ |
+| 0.5 | `terraform apply`, puis **attendre 35 min** | toi | ☑ |
+| 0.6 | Vérifier : `ldapsearch` renvoie `DC=pfa,DC=local`, `nxc smb` voit les 3 machines | toi | ☑ |
 | 0.7 | `sudo bash /root/lab-setup.sh` sur la machine d'attaque (BloodHound CE) | toi | ☐ |
 | 0.8 | AMI de référence `pfa-*-10-lab-sain` sur les 4 instances, **instances arrêtées** | toi | ☐ |
 
@@ -32,9 +78,9 @@ Correspondance avec la chaîne de snapshots de `CLAUDE.md` :
 | # | Tâche | Qui | État |
 |---|---|---|---|
 | 1.1 | Script de création des OU, utilisateurs, groupes, comptes de service | moi | ☑ |
-| 1.2 | Exécuter `01-build-ad.ps1` sur DC01 | toi | ☐ |
-| 1.3 | Vérifier : 24 utilisateurs, 11 groupes, 4 comptes de service | toi | ☐ |
-| 1.4 | Captures d'écran de l'arborescence dans `dsa.msc` → `evidence/01-ad-sain/` | toi | ☐ |
+| 1.2 | Exécuter `01-build-ad.ps1` sur DC01 | toi | ☑ |
+| 1.3 | Vérifier : 24 utilisateurs, 11 groupes, 4 comptes de service | toi | ☑ 12 OU, 31 comptes, 59 groupes |
+| 1.4 | Captures d'écran de l'arborescence dans `dsa.msc` → **`evidence/01-architecture/`** (captures 12 à 16) | toi | ☑ |
 
 **Livrable :** un annuaire qui ressemble à une PME, tout en mots de passe forts. C'est l'état `10-lab-sain`.
 
@@ -52,7 +98,7 @@ Un script par chemin d'attaque, pour pouvoir les activer indépendamment et fair
 | 2.4 | Délégation non contrainte, contrainte et RBCD | Abus de délégation | moi | ☑ |
 | 2.5 | Mot de passe GPP (`cpassword`) dans SYSVOL | Lecture SYSVOL | moi | ☑ |
 | 2.6 | GPO faibles : WDigest, exclusion Defender, Restricted Groups | Dump LSASS, mouvement latéral | moi | ☑ |
-| 2.7 | Exécuter `Invoke-MakeVulnerable.ps1` sur DC01 | — | toi | ☐ |
+| 2.7 | Exécuter `Invoke-MakeVulnerable.ps1` sur DC01 | — | toi | ☑ les 6 scénarios OK |
 | 2.8 | AMI `pfa-*-20-vulnerable` sur les 4 instances | toi | ☐ |
 
 **Livrable :** l'état `20-vulnerable`. **Toutes les séries de tests repartent de là.**
