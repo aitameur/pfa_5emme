@@ -72,9 +72,15 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
 
 - **`[ordered]@{ 1 = ... }`** — an OrderedDictionary indexed with an *integer* resolves by
   **position**, not by key. `$d[1]` returns the second entry. Use string keys.
-- **`Set-StrictMode -Version Latest`** is set in `scripts/00-common.ps1`. Reading a
-  property off a possibly empty collection (`(...).GpoLinks.DisplayName`) throws. Wrap in
-  `@(...)` and pipe through `ForEach-Object`.
+- **`Set-StrictMode -Version Latest`** is set in `scripts/00-common.ps1`. Three common
+  reads become terminating errors, all three verified on the machine: `$null.Prop`,
+  `$obj.MissingProp` (including via `$obj.$varName`), and **`@().Prop` on an *empty*
+  array**. The last is the nastiest — it fires only when a query returns nothing, i.e.
+  exactly when a hardening check passes, so a verifier written naively crashes on the
+  state it is meant to validate and succeeds on the vulnerable one. Worse, the AD cmdlets
+  omit an attribute from the returned object when it holds no value **even when
+  `-Properties` asked for it**. Use `Get-LabProperty` / `Get-LabValues` from
+  `scripts/04-durcissement/00-commun-durcissement.ps1`.
 - **`powershell.exe -File script.ps1 -Only 5,6`** passes `"5,6"` as one string, which casts
   to the integer `56` (comma read as a thousands separator). Declare such parameters
   `[string[]]` and split them yourself.
@@ -89,6 +95,11 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   encrypted with the public key, so RSA is required.
 - **Clock skew on the host** produces `AuthFailure` on EC2 calls while
   `sts get-caller-identity` still succeeds. `scripts/Repair-HostClock.ps1`.
+- **Native executables under `$ErrorActionPreference = 'Stop'`** (`auditpol`,
+  `wevtutil`, `pdflatex`) turn any stderr line into a terminating `NativeCommandError`
+  even on exit code 0 — and `2>&1` **causes** the problem rather than avoiding it, by
+  wrapping each line in an ErrorRecord and setting `$?` to `$false`. Flip the preference
+  to `'Continue'` around the call and judge success on `$LASTEXITCODE` alone.
 - **An AMI is a template, not a snapshot.** Restoring `20-vulnerable` means terminating
   the instance and launching a new one with `--private-ip-address 10.10.10.10`; the
   instance id changes. `lab/06-etats-du-lab.md`.
@@ -245,7 +256,10 @@ Two traps that cost time here:
 - `infra/aws/` — Terraform for the optional AWS deployment of the same lab. Read `infra/aws/README.md` before touching it. VMware remains the primary environment; AWS is a second deployment target and a report chapter, not a replacement.
 - `scripts/` - `00-infra/` (DC promotion, domain join, member firewall, RDP access),
   `01-build-ad.ps1` (healthy directory), `02-vulnerable/` (the misconfigurations,
-  orchestrated by `Invoke-MakeVulnerable.ps1`) and `04-durcissement/` — PowerShell, run
+  orchestrated by `Invoke-MakeVulnerable.ps1`) and `04-durcissement/` (seven fixes
+  mirroring the six scenarios one-for-one, orchestrated by `Invoke-Harden.ps1`,
+  verified by `Test-Durcissement.ps1` which scores 20 controls and exports CSV —
+  run it on both states, the diff *is* the before/after evidence) — PowerShell, run
   on DC01, each dot-sourcing `00-common.ps1` and idempotent.
 - **Attacks are run by hand, one command at a time — never by a script.** The working
   document is [lab/07-mode-operatoire-reconnaissance.md](lab/07-mode-operatoire-reconnaissance.md):

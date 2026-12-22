@@ -17,11 +17,20 @@ et les six scénarios de vulnérabilité sont appliqués.
 | Phase 0 — infrastructure | ✅ sauf AMI des 4 instances (seul DC01 en a une) |
 | Phase 1 — annuaire sain | ✅ complet, figé dans `ami-065c0790ef6a772e7` |
 | Phase 2 — vulnérabilités | ✅ les 6 scénarios appliqués le 2026-12-22 à 13:14 UTC, figés dans `ami-0776ebb2558d996a3` |
-| Phase 3 — attaques | 🟡 **8 sur 9** — domaine entièrement compromis le 2026-12-22, mouvement latéral RBCD vers WS02 inclus. Reste **3.3 BloodHound** (collecte à faire) |
-| Phases 4 à 6 | ⬜ |
+| Phase 3 — attaques | 🟡 **8 sur 9** — domaine entièrement compromis le 2026-12-22, mouvement latéral RBCD vers WS02 inclus. Reste **3.3 BloodHound** (collecte faite, analyse à faire) |
+| Phase 4 — durcissement | 🟡 **scripts écrits, jamais exécutés** — 7 correctifs + vérificateur dans `scripts/04-durcissement/`, à lancer sur un annuaire restauré |
+| Phase 5 — comparaison | ⬜ dépend de la phase 4 |
+| Phase 6 — livrables | 🟡 rapport LaTeX à **64 pages**, 44 captures insérées. Reste la vidéo de 2 min et le diaporama |
 
 **Chapitre 1 des preuves : 16 pièces sur 17.** Il manque `05-terraform-apply.txt`.
 Inventaire détaillé : [../evidence/01-architecture/notes.md](../evidence/01-architecture/notes.md).
+
+**Rapport : 64 pages, compile sans erreur.** Sources dans `rapport/`, build par
+`rapport/build.ps1` (trois passes `pdflatex`, jamais `latexmk` — Perl n'est pas
+installé). Les 44 captures de `evidence/` sont insérées via la macro `\preuve`
+de `main.tex`. Les deux chapitres encore creux sont **Durcissement** (tableau
+comparatif vide, marqué *à mesurer*) et les deux figures TODO : diagramme de
+Gantt (ch. 2) et chaîne de déploiement (ch. 5).
 
 **À faire en début de prochaine séance**
 
