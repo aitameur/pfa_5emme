@@ -1,0 +1,3 @@
+
+distinguishedName: DC=pfa,DC=local
+ms-DS-MachineAccountQuota: 10

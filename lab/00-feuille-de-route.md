@@ -17,7 +17,7 @@ et les six scénarios de vulnérabilité sont appliqués.
 | Phase 0 — infrastructure | ✅ sauf AMI des 4 instances (seul DC01 en a une) |
 | Phase 1 — annuaire sain | ✅ complet, figé dans `ami-065c0790ef6a772e7` |
 | Phase 2 — vulnérabilités | ✅ les 6 scénarios appliqués le 2026-12-22 à 13:14 UTC, figés dans `ami-0776ebb2558d996a3` |
-| Phase 3 — attaques | 🟡 **6 sur 9** — **domaine entièrement compromis le 2026-12-22 : DCSync par deux chemins indépendants, puis Golden Ticket fonctionnel.** Restent 3.3 BloodHound, 3.7 latéral, 3.8 LSASS |
+| Phase 3 — attaques | 🟡 **8 sur 9** — domaine entièrement compromis le 2026-12-22, mouvement latéral RBCD vers WS02 inclus. Reste **3.3 BloodHound** (collecte à faire) |
 | Phases 4 à 6 | ⬜ |
 
 **Chapitre 1 des preuves : 16 pièces sur 17.** Il manque `05-terraform-apply.txt`.
@@ -125,14 +125,14 @@ Chaque attaque produit : la commande exacte, la sortie brute non retouchée, l'h
 
 | # | Tâche | Qui | État |
 |---|---|---|---|
-| 3.1 | Reconnaissance : nmap, bind LDAP anonyme, énumération SMB | moi + toi | ☑ 17 captures, `.txt` non rapatriés |
+| 3.1 | Reconnaissance : nmap, bind LDAP anonyme, énumération SMB | moi + toi | ☑ 16 captures + 14 `.txt` rapatriés |
 | 3.2 | Énumération des utilisateurs : kerbrute | moi + toi | ☑ fait en A6, 5 comptes sur 8 |
-| 3.3 | Collecte BloodHound et analyse des chemins | moi + toi | ☐ |
+| 3.3 | Collecte BloodHound et analyse des chemins | moi + toi | 🟡 **collecte ☑** (ZIP 7 JSON dans `03-bloodhound/`) ; analyse graphique à faire hors ligne sur le PC |
 | 3.4 | Kerberoasting puis cassage hashcat | moi + toi | ☑ 3/4 — `svc_sql:Password1`, `svc_web:Sunshine1`, `svc_backup:Pfa2026!` |
 | 3.5 | AS-REP Roasting puis cassage | moi + toi | ☑ 2/3 cassés — `l.fontaine:Football1`, `y.breton:Welcome1` |
 | 3.6 | Exploitation de la chaîne d'ACL jusqu'à DCSync | moi + toi | ☑ **les deux chemins** — A (délégation `svc_web` → S4U2Proxy) et B (4 sauts d'ACL depuis `l.fontaine`) aboutissent au même condensat `krbtgt` |
-| 3.7 | Mouvement latéral WS01 → WS02 (Impacket, pas de C2) | moi + toi | ☐ |
-| 3.8 | Dump LSASS et récupération d'identifiants privilégiés | moi + toi | ☐ |
+| 3.7 | Mouvement latéral WS01 → WS02 (Impacket, pas de C2) | moi + toi | ☑ RBCD : `l.fontaine` → `EVIL$` → ticket `cifs/WS02` au nom d'`Administrator` → secrets locaux de WS02 |
+| 3.8 | Dump LSASS et récupération d'identifiants privilégiés | moi + toi | 🟡 secrets WS02 par `secretsdump` (SAM, LSA, `$MACHINE.ACC`, cache `c.bernard`) ; LSASS sur machine reste optionnel |
 | 3.9 | Compromission du domaine : DCSync, puis Golden Ticket en démonstration | moi + toi | ☑ DCSync par 2 chemins + **Golden Ticket pour `fantome`, compte inexistant, qui réplique le condensat d'`Administrator`** |
 
 **Livrable :** les traces et preuves du livrable 2, et la matière de la démo vidéo.

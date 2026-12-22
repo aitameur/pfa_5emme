@@ -1,0 +1,5 @@
+Impacket v0.13.1 - Copyright Fortra, LLC and its affiliated companies 
+
+[*] Impersonating Administrator
+[*] Requesting S4U2self
+[-] Kerberos SessionError: KDC_ERR_TGT_REVOKED(TGT has been revoked)

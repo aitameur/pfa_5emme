@@ -1,0 +1,3 @@
+
+distinguishedName: CN=EVIL,CN=Computers,DC=pfa,DC=local
+objectSid: S-1-5-21-2665691676-3121967543-3179278900-1144

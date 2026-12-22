@@ -30,6 +30,10 @@ secrets/
 
 # ---- Preuves brutes volumineuses ----
 evidence/**/*.zip
+# Exception : le ZIP de collecte BloodHound est le livrable de la tache 3.3,
+# il est petit (~250 Ko) et ne contient que des metadonnees d'annuaire, pas de
+# secrets. On le versionne.
+!evidence/03-bloodhound/*.zip
 evidence/**/*.pcap
 evidence/**/*.dmp
 *.ntds

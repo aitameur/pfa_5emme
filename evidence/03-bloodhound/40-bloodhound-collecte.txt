@@ -1,0 +1,22 @@
+INFO: BloodHound.py for BloodHound Community Edition
+INFO: Found AD domain: pfa.local
+INFO: Getting TGT for user
+INFO: Connecting to LDAP server: dc01.pfa.local
+INFO: Found 1 domains
+INFO: Found 1 domains in the forest
+INFO: Found 4 computers
+INFO: Connecting to GC LDAP server: dc01.pfa.local
+INFO: Connecting to LDAP server: dc01.pfa.local
+INFO: Found 32 users
+INFO: Found 63 groups
+INFO: Found 5 gpos
+INFO: Found 12 ous
+INFO: Found 19 containers
+INFO: Found 0 trusts
+INFO: Starting computer enumeration with 10 workers
+INFO: Querying computer: 
+INFO: Querying computer: WS01.pfa.local
+INFO: Querying computer: WS02.pfa.local
+INFO: Querying computer: DC01.pfa.local
+INFO: Done in 00M 01S
+INFO: Compressing output into 20261222184629_bloodhound.zip
