@@ -51,9 +51,12 @@ narrative; it has not been built.
 | AMI `10-lab-sain` | `ami-065c0790ef6a772e7` |
 | AMI `20-vulnerable` | `ami-0776ebb2558d996a3` |
 
-Instance ids survive a session restart; **public IPs do not** — re-run `terraform apply`
-to recover KALI01's. AMI registry and the restore procedure, which is *not* a snapshot
-revert on AWS: [lab/06-etats-du-lab.md](lab/06-etats-du-lab.md).
+Instance ids and private IPs survive a session restart; **KALI01's public IP does not**.
+`Start Lab` restarts the instances by itself — no `terraform apply`, no `start-instances`
+— and AWS hands KALI01 a *new* public IP, since it uses `associate_public_ip_address`
+and not an EIP. Read it back with `describe-instances`. AMI registry and the restore
+procedure, which is *not* a snapshot revert on AWS:
+[lab/06-etats-du-lab.md](lab/06-etats-du-lab.md).
 
 ### Traps this project has already hit
 
@@ -81,6 +84,25 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
 - **An AMI is a template, not a snapshot.** Restoring `20-vulnerable` means terminating
   the instance and launching a new one with `--private-ip-address 10.10.10.10`; the
   instance id changes. `lab/06-etats-du-lab.md`.
+- **The Learner Lab session expires after 4 hours** and attaches an explicit-deny policy
+  `voc-cancel-cred`: every EC2 call returns `UnauthorizedOperation` and the instances are
+  stopped. `aws sts get-caller-identity` **still succeeds on dead credentials**, because
+  it needs no permission — always test with `ec2 describe-instances` instead.
+- **Exactly one source IP may reach KALI01 over SSH**, `my_ip_cidr` in
+  `infra/aws/terraform.tfvars`. When a dynamic ISP address changes, SSH hangs with no
+  message; ICMP is blocked as well, so `ping` proves nothing either way. Compare with
+  `curl -s https://checkip.amazonaws.com`, or sidestep the allowlist entirely:
+  `aws ssm start-session --region us-east-1 --target <kali-id>` then `sudo -iu ubuntu`.
+- **Impacket's commands are `GetNPUsers.py`, `GetUserSPNs.py`, `secretsdump.py`** — the
+  `impacket-*` prefix is Debian/Kali packaging only, and KALI01 installs from PyPI via
+  pipx. If pipx reports the package installed but `/usr/local/bin` has no scripts, the
+  app-exposure step was skipped: rerun with
+  `sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --force impacket`.
+- **The Windows AMI data sources use `most_recent = true`.** Amazon republishes those
+  images monthly, and an AMI cannot change in place — so the next `terraform apply` after
+  a republish would have **destroyed and recreated DC01**, directory and all. The four
+  instances now carry `lifecycle { ignore_changes = [ami] }`. Deliberate reimaging is
+  `terraform apply -replace=aws_instance.dc01`.
 
 
 ## Host constraints already decided — do not re-propose alternatives
@@ -182,9 +204,14 @@ nltest /dsgetdc:pfa.local
 - `scripts/` - `00-infra/` (DC promotion, domain join, member firewall, RDP access),
   `01-build-ad.ps1` (healthy directory), `02-vulnerable/` (the misconfigurations,
   orchestrated by `Invoke-MakeVulnerable.ps1`) and `04-durcissement/` — PowerShell, run
-  on DC01, each dot-sourcing `00-common.ps1` and idempotent. `03-attaques/` is
-  **bash, run on KALI01**: `00-commun.sh` is sourced for the targets and for `trace()`,
-  which enforces the evidence contract below. See `scripts/03-attaques/README.md`.
+  on DC01, each dot-sourcing `00-common.ps1` and idempotent.
+- **Attacks are run by hand, one command at a time — never by a script.** The working
+  document is [lab/07-mode-operatoire-reconnaissance.md](lab/07-mode-operatoire-reconnaissance.md):
+  each step gives the command alone, the output to expect and what it proves, because the
+  student runs the intrusion himself and has to defend it before a jury.
+  `scripts/03-attaques/` (bash, KALI01) exists only to **replay the same commands
+  identically** on `30-corrige` for the before/after comparison, where strict equality
+  matters more than demonstration. Say which machine each command runs on.
 - `evidence/` - raw output and screenshots, one folder per report chapter.
   Masking policy is in `lab/05-sequence-captures-deploiement.md`: private IPs,
   hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the

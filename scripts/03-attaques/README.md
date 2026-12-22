@@ -85,11 +85,17 @@ Vérifier l'inventaire après un redéploiement :
 pipx list --short
 ```
 
-Si `impacket` manque — ses commandes s'appellent `impacket-GetUserSPNs`,
-`impacket-GetNPUsers`, `impacket-secretsdump` :
+**Attention au nom des commandes Impacket.** L'empaquetage Debian/Kali les
+préfixe (`impacket-GetNPUsers`), **le paquet PyPI ne le fait pas** : ici elles
+s'appellent `GetNPUsers.py`, `GetUserSPNs.py`, `secretsdump.py`, `ntlmrelayx.py`,
+`findDelegation.py`, `getST.py`. Tous les modes opératoires de ce projet utilisent
+les noms PyPI.
+
+Si elles manquent de `/usr/local/bin` alors que pipx dit le paquet installé, c'est
+que l'étape d'exposition n'a pas eu lieu. `--force` la rejoue :
 
 ```bash
-pipx install impacket
+sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --force impacket
 ```
 
 ### kerbrute

@@ -118,6 +118,24 @@ resource "aws_instance" "dc01" {
   # Un changement de user_data ne doit pas detruire un DC deja promu.
   user_data_replace_on_change = false
 
+  # ---------------------------------------------------------------------
+  # Garde-fou contre la destruction accidentelle.
+  #
+  # Les sources de donnees AMI ci-dessus utilisent "most_recent = true".
+  # Amazon republie ses images Windows chaque mois ; le jour ou elle change,
+  # "terraform apply" verrait un nouvel "ami" et, l'AMI n'etant pas modifiable
+  # a chaud, DETRUIRAIT puis recreerait l'instance. Sur DC01 cela effacerait
+  # l'annuaire entier : OU, comptes, groupes, GPO, ACL, soit des heures de
+  # travail et toutes les preuves deja collectees.
+  #
+  # ignore_changes garde l'AMI figee a celle du deploiement initial. Pour
+  # repartir volontairement d'une image neuve :
+  #   terraform apply -replace=aws_instance.dc01
+  # ---------------------------------------------------------------------
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name = "DC01"
     Role = "domain-controller"
@@ -155,6 +173,24 @@ resource "aws_instance" "ws01" {
   user_data_replace_on_change = false
   depends_on                  = [aws_instance.dc01]
 
+  # ---------------------------------------------------------------------
+  # Garde-fou contre la destruction accidentelle.
+  #
+  # Les sources de donnees AMI ci-dessus utilisent "most_recent = true".
+  # Amazon republie ses images Windows chaque mois ; le jour ou elle change,
+  # "terraform apply" verrait un nouvel "ami" et, l'AMI n'etant pas modifiable
+  # a chaud, DETRUIRAIT puis recreerait l'instance. Sur DC01 cela effacerait
+  # l'annuaire entier : OU, comptes, groupes, GPO, ACL, soit des heures de
+  # travail et toutes les preuves deja collectees.
+  #
+  # ignore_changes garde l'AMI figee a celle du deploiement initial. Pour
+  # repartir volontairement d'une image neuve :
+  #   terraform apply -replace=aws_instance.ws01
+  # ---------------------------------------------------------------------
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name = "WS01"
     Role = "member-workstation"
@@ -191,6 +227,24 @@ resource "aws_instance" "ws02" {
 
   user_data_replace_on_change = false
   depends_on                  = [aws_instance.dc01]
+
+  # ---------------------------------------------------------------------
+  # Garde-fou contre la destruction accidentelle.
+  #
+  # Les sources de donnees AMI ci-dessus utilisent "most_recent = true".
+  # Amazon republie ses images Windows chaque mois ; le jour ou elle change,
+  # "terraform apply" verrait un nouvel "ami" et, l'AMI n'etant pas modifiable
+  # a chaud, DETRUIRAIT puis recreerait l'instance. Sur DC01 cela effacerait
+  # l'annuaire entier : OU, comptes, groupes, GPO, ACL, soit des heures de
+  # travail et toutes les preuves deja collectees.
+  #
+  # ignore_changes garde l'AMI figee a celle du deploiement initial. Pour
+  # repartir volontairement d'une image neuve :
+  #   terraform apply -replace=aws_instance.ws02
+  # ---------------------------------------------------------------------
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   tags = {
     Name = "WS02"
@@ -231,6 +285,24 @@ resource "aws_instance" "kali01" {
   })
 
   user_data_replace_on_change = false
+
+  # ---------------------------------------------------------------------
+  # Garde-fou contre la destruction accidentelle.
+  #
+  # Les sources de donnees AMI ci-dessus utilisent "most_recent = true".
+  # Amazon republie ses images Windows chaque mois ; le jour ou elle change,
+  # "terraform apply" verrait un nouvel "ami" et, l'AMI n'etant pas modifiable
+  # a chaud, DETRUIRAIT puis recreerait l'instance. Sur DC01 cela effacerait
+  # l'annuaire entier : OU, comptes, groupes, GPO, ACL, soit des heures de
+  # travail et toutes les preuves deja collectees.
+  #
+  # ignore_changes garde l'AMI figee a celle du deploiement initial. Pour
+  # repartir volontairement d'une image neuve :
+  #   terraform apply -replace=aws_instance.kali01
+  # ---------------------------------------------------------------------
+  lifecycle {
+    ignore_changes = [ami]
+  }
 
   tags = {
     Name = "KALI01"
