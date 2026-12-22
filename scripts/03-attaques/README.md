@@ -3,10 +3,24 @@
 Scripts d'attaque, à exécuter **depuis KALI01** (`10.10.10.100`). Ils ne
 tournent jamais depuis le poste de travail de l'étudiant ni depuis le DC.
 
-| Script | Rôle | Chapitre de preuves |
+## Le mode de travail est manuel
+
+**Les attaques se jouent commande par commande**, depuis le terminal de KALI01.
+Le mode opératoire à suivre est
+[../../lab/07-mode-operatoire-reconnaissance.md](../../lab/07-mode-operatoire-reconnaissance.md) :
+chaque commande y est donnée seule, avec la sortie attendue et ce qu'elle
+démontre. C'est ce qui se présente en soutenance et ce qui se filme.
+
+Les scripts de ce dossier ne servent **pas** à mener la campagne. Ils existent
+pour une seule chose : **rejouer les mêmes commandes à l'identique** après
+durcissement, pour la comparaison `20-vulnerable` / `30-corrige` exigée par le
+sujet. Là, l'égalité stricte des commandes compte plus que la démonstration, et
+une divergence de frappe fausserait le diff.
+
+| Fichier | Rôle | Chapitre de preuves |
 |---|---|---|
 | `00-commun.sh` | bibliothèque à sourcer : cibles, journalisation, `trace()` | — |
-| `01-reconnaissance.sh` | cartographie du domaine, en lecture seule | `evidence/02-reconnaissance/` |
+| `01-reconnaissance.sh` | rejeu automatisé de la phase 3.1, pour la comparaison | `evidence/02-reconnaissance/` |
 
 ## Le contrat de traçabilité
 
@@ -56,16 +70,23 @@ avertissement, le reste continue. Sont indispensables `nmap`, `ldapsearch`
 sudo apt-get update && sudo apt-get install -y nmap ldap-utils dnsutils smbclient
 ```
 
-### NetExec
+### Ce que le user data installe déjà
 
-**`pipx install netexec` échoue** : le projet n'est pas publié sur PyPI sous ce
-nom. L'installation correcte passe par le dépôt Git.
+Sur l'instance `KALI01` (Ubuntu 24.04, pas Kali — le Learner Lab n'autorise pas
+les souscriptions Marketplace), tout est posé au premier démarrage par
+`infra/aws/userdata/attacker-ubuntu.sh.tftpl` : `nmap`, `ldap-utils`,
+`smbclient`, `krb5-user`, `dnsutils`, `hashcat`, `john` par apt, puis `impacket`,
+`netexec`, `certipy-ad` et `bloodhound-ce` par pipx, et `kerbrute` en binaire Go
+dans `/usr/local/bin`.
+
+Vérifier l'inventaire après un redéploiement :
 
 ```bash
-pipx install git+https://github.com/Pennyw0rth/NetExec
+pipx list --short
 ```
 
-### Impacket
+Si `impacket` manque — ses commandes s'appellent `impacket-GetUserSPNs`,
+`impacket-GetNPUsers`, `impacket-secretsdump` :
 
 ```bash
 pipx install impacket

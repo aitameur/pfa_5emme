@@ -78,8 +78,6 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   encrypted with the public key, so RSA is required.
 - **Clock skew on the host** produces `AuthFailure` on EC2 calls while
   `sts get-caller-identity` still succeeds. `scripts/Repair-HostClock.ps1`.
-- **`pipx install netexec` fails** — NetExec is not on PyPI under that name. Install
-  with `pipx install git+https://github.com/Pennyw0rth/NetExec`.
 - **An AMI is a template, not a snapshot.** Restoring `20-vulnerable` means terminating
   the instance and launching a new one with `--private-ip-address 10.10.10.10`; the
   instance id changes. `lab/06-etats-du-lab.md`.
