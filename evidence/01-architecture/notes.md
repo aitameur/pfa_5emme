@@ -18,6 +18,7 @@ Environnement : AWS Academy Learner Lab, région `us-east-1`, VPC `pfa-lab-vpc` 
 | `13-utilisateurs-commercial.png` | `dsa.msc` → `PFA` → `Utilisateurs` → `Commercial` (9 comptes) | `10-lab-sain` | DC01 | 2026-12-22 12:30 |
 | `14-groupes-liste.png` | `dsa.msc` → `PFA` → `Groupes` (11 groupes de sécurité) | `10-lab-sain` | DC01 | 2026-12-22 12:31 |
 | `16-comptes-service.png` | `dsa.msc` → `PFA` → `ComptesService` (4 comptes `svc_*`) | `10-lab-sain` | DC01 | 2026-12-22 12:31 |
+| `_rejete-server-manager-dns-par-dessus.png` | **Écartée** — le DNS Manager masque les vignettes de rôles ; remplacée par `07` | — | — | 2026-12-22 12:49 |
 | `_rejete-instances-sans-ip-privees.png` | **Rejetée** — colonne *Private IP addresses* absente, remplacée par `01` | — | — | 2026-12-22 11:13 UTC |
 
 Heures relevées sur l'horloge du poste étudiant ; l'horloge de DC01 affiche les mêmes
@@ -52,9 +53,9 @@ Pour tout afficher sans aucun masquage : `python scripts/evidence/mask-captures-
 > dans ce dossier. Supprime-les après avoir vérifié les versions renommées — ce dossier est
 > synchronisé par OneDrive.
 
-## Inventaire au 2026-12-22 12:50
+## Inventaire au 2026-12-22 13:00
 
-**Acquis — 13 pièces, plus 2 traces texte**
+**Acquis — 15 pièces, plus 2 traces texte**
 
 | # | Fichier | Sujet |
 |---|---|---|
@@ -64,6 +65,8 @@ Pour tout afficher sans aucun masquage : `python scripts/evidence/mask-captures-
 | 03 | `03-vpc-resource-map.png` | Carte des ressources du VPC |
 | 04 | `04-security-group-kali-admin.png` | Règles entrantes du groupe de sécurité |
 | 06 | `06-dc01-bureau-ec2.png` | Bandeau EC2 : nom d'hôte, instance, **champ *Public IPv4* vide** |
+| 07 | `07-server-manager-dc01.png` | `Roles: 3` — AD DS, DNS et File and Storage Services, tous verts |
+| 08 | `08-dns-srv-msdcs.png` | SRV `_kerberos` (88) et `_ldap` (389) sous `_msdcs.pfa.local/dc/_tcp` |
 | 10 | `10-postes-dans-lannuaire.png` | WS01 et WS02 dans l'OU `Postes` |
 | 11 | `11-gpo-pare-feu.png` | GPO d'ouverture SMB/WMI sur les postes |
 | 12 | `12-ou-arborescence.png` | Arborescence des unités d'organisation |
@@ -72,13 +75,11 @@ Pour tout afficher sans aucun masquage : `python scripts/evidence/mask-captures-
 | 15 | `15-imbrication-groupes.png` | `GG_FileShare_RW` ← `GG_Commercial`, `GG_Finance`, `GG_RH` |
 | 16 | `16-comptes-service.png` | Les 4 comptes de service |
 
-**Manquant — 4 pièces**
+**Manquant — 2 pièces**
 
 | # | Fichier | Où le prendre | Pourquoi c'est nécessaire |
 |---|---|---|---|
 | 05 | `05-terraform-apply.txt` | poste étudiant, **texte** | Preuve du livrable 3 : l'infrastructure vient du code, pas de clics |
-| 07 | `07-server-manager-dc01.png` | DC01, `servermanager.exe`, tableau de bord | Rôles AD DS et DNS effectivement installés |
-| 08 | `08-dns-srv-msdcs.png` | DC01, `dnsmgmt.msc` → `pfa.local` → `_msdcs` → `dc` → `_tcp` | Les SRV `_ldap` et `_kerberos` : sans eux, pas de localisation de DC, pas de Kerberos |
 | 09 | `09-ws01-membre-domaine.png` | WS01, `sysdm.cpl` (second tunnel, port 13390) | Jonction au domaine vue depuis le poste |
 
 **Traces texte rapatriées depuis `C:\lab\` sur DC01**
