@@ -4,6 +4,10 @@ Liste de prises de vue à cocher **au fil des tests**. Rejouer une attaque pour 
 
 ---
 
+> **Tu es en train de deployer ?** Ce document classe les captures **par chapitre du rapport**.
+> Pour la liste dans l ordre ou tu dois les prendre pendant la construction du lab, voir
+> [05-sequence-captures-deploiement.md](05-sequence-captures-deploiement.md).
+
 ## 1. La règle qui décide de tout : capture d'écran ou texte brut ?
 
 C'est la question la plus importante de ce document, et elle se tranche simplement.
@@ -84,6 +88,16 @@ Les ★ marquent celles sans lesquelles le rapport perd sa démonstration.
 | ☐ 1.4 ★ | `dsa.msc` : arborescence complète des OU, OU dépliées | La phase 1 a produit une organisation réaliste |
 | ☐ 1.5 | Gestionnaire DNS : les enregistrements SRV sous `_msdcs.pfa.local` | Le DNS du domaine est fonctionnel |
 | ☐ 1.6 | `dsa.msc` : liste des 24 utilisateurs avec fonctions et services | Le volume et le réalisme de l'annuaire |
+| ☐ 1.7 ★ | Console VPC > **Jeux d'options DHCP** : `domain-name-servers = 10.10.10.10` seul | Le choix d'architecture le plus structurant du lab, et celui qui casse tout s'il est raté |
+| ☐ 1.8 | Console VPC > **Carte des ressources** : VPC, sous-réseau, passerelle, 4 instances | Le schéma d'architecture généré par AWS lui-même, à mettre en regard de ton propre schéma |
+| ☐ 1.9 | Console EC2 > **Groupes de sécurité** : `pfa-lab-internal` et `pfa-lab-kali-admin` | Le lab est cloisonné : une seule porte d'entrée, depuis une seule IP. **Masque le CIDR de ton IP** |
+| ☐ 1.10 | Sur WS01 : `sysdm.cpl` onglet *Nom de l'ordinateur* — **Domaine : pfa.local** | La jonction au domaine a réussi, côté poste |
+
+> **Captures 1.1, 1.2 et 1.8 sont périssables.** Elles montrent l'état du déploiement
+> au moment où il se produit. Après un `terraform destroy` de fin de projet, ou
+> après la fin d'une session Learner Lab, tu ne pourras plus les refaire à
+> l'identique (les identifiants d'instance et l'IP publique changent).
+> Prends-les pendant que l'infrastructure tourne.
 
 ### Chapitre 2 — Reconnaissance et énumération
 

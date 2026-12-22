@@ -5,7 +5,7 @@ output "kali_public_ip" {
 
 output "ssh_kali" {
   description = "Connexion a Kali."
-  value       = "ssh ${local.attacker_user}@${aws_instance.kali01.public_ip}"
+  value       = "ssh -i ${var.ssh_private_key_path} ${local.attacker_user}@${aws_instance.kali01.public_ip}"
 }
 
 output "rdp_tunnels" {
@@ -14,15 +14,15 @@ output "rdp_tunnels" {
     publique. Lance la commande, puis connecte mstsc sur 127.0.0.1:<port>.
   EOT
   value = {
-    dc01 = "ssh -N -L 13389:${var.ip_dc01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:13389"
-    ws01 = "ssh -N -L 23389:${var.ip_ws01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:23389"
-    ws02 = "ssh -N -L 33389:${var.ip_ws02}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:33389"
+    dc01 = "ssh -i ${var.ssh_private_key_path} -N -L 13389:${var.ip_dc01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:13389"
+    ws01 = "ssh -i ${var.ssh_private_key_path} -N -L 23389:${var.ip_ws01}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:23389"
+    ws02 = "ssh -i ${var.ssh_private_key_path} -N -L 33389:${var.ip_ws02}:3389 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis mstsc /v:127.0.0.1:33389"
   }
 }
 
 output "bloodhound_tunnel" {
   description = "Tunnel vers l'interface BloodHound CE qui tourne sur Kali."
-  value       = "ssh -N -L 8080:127.0.0.1:8080 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis http://127.0.0.1:8080"
+  value       = "ssh -i ${var.ssh_private_key_path} -N -L 8080:127.0.0.1:8080 ${local.attacker_user}@${aws_instance.kali01.public_ip}   # puis http://127.0.0.1:8080"
 }
 
 output "instance_ids" {
@@ -58,9 +58,9 @@ output "ec2_original_passwords" {
     Dechiffrement : aws ec2 get-password-data --instance-id <id> --priv-launch-key <cle.pem>
   EOT
   value = {
-    dc01 = aws_instance.dc01.id
-    ws01 = aws_instance.ws01.id
-    ws02 = aws_instance.ws02.id
+    dc01 = "aws ec2 get-password-data --region ${var.region} --instance-id ${aws_instance.dc01.id} --priv-launch-key ${var.ssh_private_key_path} --query PasswordData --output text"
+    ws01 = "aws ec2 get-password-data --region ${var.region} --instance-id ${aws_instance.ws01.id} --priv-launch-key ${var.ssh_private_key_path} --query PasswordData --output text"
+    ws02 = "aws ec2 get-password-data --region ${var.region} --instance-id ${aws_instance.ws02.id} --priv-launch-key ${var.ssh_private_key_path} --query PasswordData --output text"
   }
 }
 

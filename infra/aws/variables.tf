@@ -287,3 +287,13 @@ variable "attacker_os" {
     error_message = "Valeurs acceptees : ubuntu ou kali."
   }
 }
+
+variable "ssh_private_key_path" {
+  description = <<-EOT
+    Chemin de la cle privee correspondant a ssh_public_key, tel qu'il sera
+    ecrit dans les commandes affichees par les outputs. Purement cosmetique :
+    Terraform ne lit jamais ce fichier.
+  EOT
+  type        = string
+  default     = "~/.ssh/pfa_lab_rsa"
+}
