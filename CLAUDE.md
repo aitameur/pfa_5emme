@@ -265,9 +265,17 @@ Two traps that cost time here:
   document is [lab/07-mode-operatoire-reconnaissance.md](lab/07-mode-operatoire-reconnaissance.md):
   each step gives the command alone, the output to expect and what it proves, because the
   student runs the intrusion himself and has to defend it before a jury.
-  `scripts/03-attaques/` (bash, KALI01) exists only to **replay the same commands
-  identically** on `30-corrige` for the before/after comparison, where strict equality
-  matters more than demonstration. Say which machine each command runs on.
+  `scripts/03-attaques/` (bash, KALI01) never *discovers* anything: it **replays**
+  what was done by hand, for the two uses where automation is the right answer — the
+  `20-vulnerable` / `30-corrige` comparison, where strict equality of commands beats
+  demonstration, and the demo video (`MODE_DEMO=1 ./campagne-complete.sh`, added
+  2026-12-22 at the user's request). No phase hard-codes a credential: each writes what
+  it actually extracted to a loot file and the next ones read it, so on `30-corrige` a
+  phase deprived of its prerequisite reports `ROMPUE` naming the missing link instead of
+  failing on an authentication with a misleading message. The summary's three states —
+  `REUSSIE` / `ROMPUE` / `ECHEC(n)` — are not cosmetic: `ROMPUE` is what belongs in the
+  report's comparison table, because the fix did not make the attack hard, it made it
+  moot. Phases 5 and 7 **write to the directory**. Say which machine each command runs on.
 - `evidence/` - raw output and screenshots, one folder per report chapter.
   Masking policy is in `lab/05-sequence-captures-deploiement.md`: private IPs,
   hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the
