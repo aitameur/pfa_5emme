@@ -1,0 +1,92 @@
+\chapter{Implémentation}
+
+\section{Organisation du code}
+
+Le livrable « code source » du sujet impose que tout soit reproductible. Le
+dépôt est organisé par ordre de déploiement :
+
+\begin{longtable}{@{}>{\ttfamily\bfseries}p{4.6cm} p{9.4cm}@{}}
+\toprule
+\textbf{Emplacement} & \textbf{Contenu} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Emplacement} & \textbf{Contenu} \\
+\midrule
+\endhead
+scripts/00-infra/ & Promotion du contrôleur, jonction au domaine, pare-feu, accès distant \\
+scripts/01-build-ad.ps1 & Construction de l'annuaire sain : unités d'organisation, comptes, groupes \\
+scripts/02-vulnerable/ & Les six scénarios, orchestrés par un script maître \\
+scripts/03-attaques/ & Rejeu à l'identique de la campagne, pour la comparaison \\
+scripts/04-durcissement/ & Correctifs \\
+infra/aws/ & Infrastructure as code pour le déploiement cloud \\
+evidence/ & Preuves brutes, un dossier par chapitre \\
+lab/ & Documentation opérationnelle, numérotée par ordre de déploiement \\
+\bottomrule
+\end{longtable}
+
+\section{Conventions d'écriture}
+
+Tous les scripts PowerShell partagent un module commun et respectent trois
+règles.
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+  \item \textbf{Idempotence.} Chaque script peut être relancé sans effet de
+        bord. Une entrée de contrôle d'accès déjà posée est détectée et
+        ignorée, pas dupliquée.
+  \item \textbf{Journalisation horodatée.} Chaque action produit une ligne
+        typée (\texttt{INFO}, \texttt{VULN}, \texttt{SKIP}, \texttt{WARN}),
+        et une transcription complète est enregistrée.
+  \item \textbf{Mode strict activé.} Toute lecture d'une variable non
+        initialisée interrompt le script plutôt que de produire un résultat
+        silencieusement faux.
+\end{enumerate}
+
+\begin{infobox}[Le mode strict a un coût qu'il faut connaître]
+Avec le mode strict, lire une propriété sur une collection potentiellement
+vide lève une exception au lieu de rendre une valeur nulle. Toute lecture de
+ce type doit être encadrée. C'est contraignant, mais c'est exactement la
+situation où un script d'audit produirait autrement un faux négatif.
+\end{infobox}
+
+\section{Infrastructure as code pour le déploiement cloud}
+
+Le déploiement cloud est entièrement décrit en Terraform : réseau virtuel,
+sous-réseau, groupes de sécurité, quatre instances et leurs scripts
+d'initialisation.
+
+\subsection{Accès sans exposition}
+
+Aucune machine du laboratoire n'a d'adresse publique. L'accès passe par un
+service de session managée qui ouvre un canal \emph{sortant} depuis la machine
+d'attaque et transfère un port local vers un port privé. Aucune règle de
+pare-feu entrante n'est impliquée.
+
+\subsection{Un garde-fou qui a évité une destruction}
+
+Les sources de données décrivant les images système utilisaient le sélecteur
+« image la plus récente ». Or l'éditeur republie ces images chaque mois, et
+une image ne peut pas être modifiée à chaud : la première mise à jour
+survenant après une republication aurait \textbf{détruit et recréé le
+contrôleur de domaine}, effaçant l'annuaire et tout le travail qu'il porte.
+
+Les quatre instances portent désormais une directive de cycle de vie qui
+ignore les changements d'image. Le réapprovisionnement reste possible, mais
+seulement s'il est demandé explicitement.
+
+\begin{alertbox}[Enseignement transposable]
+Un sélecteur « version la plus récente » est acceptable sur une ressource sans
+état. Sur une ressource qui porte des données --- un contrôleur de domaine, une
+base --- c'est une bombe à retardement, parce que le déclencheur est externe et
+imprévisible.
+\end{alertbox}
+
+\section{Automatisation du déploiement}
+
+% TODO : insérer la figure de la chaîne de déploiement.
+\textit{Schéma de la chaîne de déploiement à insérer.}
+
+Le déploiement complet, depuis une infrastructure vide jusqu'à l'état
+\texttt{20-vulnerable}, est entièrement scripté : approvisionnement de
+l'infrastructure, promotion du contrôleur, jonction des postes, construction
+de l'annuaire, puis application des six scénarios.

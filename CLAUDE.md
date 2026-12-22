@@ -219,7 +219,24 @@ nltest /dsgetdc:pfa.local
 
 ### Report
 
-`pdflatex`, `xelatex` and `latexmk` are installed on the host; **`pandoc` is not**. Build with `latexmk -pdf -xelatex <main>.tex` (xelatex for French typography and UTF-8 output of tool traces).
+Sources in `rapport/`. Build with **`rapport/build.ps1`** (three `pdflatex` passes),
+never `latexmk`: MiKTeX ships it as a Perl script and **Perl is not installed**, so it
+fails with *could not find the script engine 'perl'*. `pandoc` is not installed either.
+
+`main.tex` is modular — one file per chapter under `rapport/chapitres/`, pulled in by
+`\input`. Its preamble guards on `iftex`, so it compiles under both `pdflatex` (default,
+what `build.ps1` uses) and `xelatex`.
+
+Two traps that cost time here:
+
+- **MiKTeX writes warnings to stderr** (*"you have not checked for MiKTeX updates"*).
+  Under `$ErrorActionPreference = 'Stop'`, PowerShell turns that into a terminating
+  `NativeCommandError` even though the PDF was produced. `build.ps1` sets
+  `'Continue'` around the native call; **pdflatex's exit code is not a reliable success
+  signal** — test for `main.pdf` and grep `main.log` for `^!` instead.
+- Raw tool traces go in `lstlisting` with `style=trace`, which maps accented characters
+  and breaks long hash lines. Pasting them into a plain `verbatim` breaks the build on
+  accents under `pdflatex`.
 
 ## Layout and conventions
 
@@ -242,7 +259,12 @@ nltest /dsgetdc:pfa.local
   hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the
   student's personal public IP and the AWS account ID are masked. Over-masking
   destroys the evidentiary value of a capture.
-- Not created yet: `report/` (LaTeX sources).
+- `rapport/` — LaTeX sources. `main.tex` (preamble, title page, `\input` list),
+  `chapitres/NN-sujet.tex`, `images/`, `build.ps1`. Target length **~50 pages**;
+  the skeleton already compiles to 38. `rapport_exemple/` is a previous year's report
+  kept as a style reference only — it is gitignored, read-only, and its
+  entrepreneurship chapter is **deliberately not reproduced** (out of scope per
+  `tasks.md`).
 - Deliverable 3 means **anything done through a GUI must end up as a script** that reproduces it. When a step is performed by hand in the Server Manager or in `dsa.msc`, write the equivalent PowerShell before moving on.
 - Every attack recorded for the report carries: the exact command, raw unedited output, a timestamp, and which snapshot it ran from.
 

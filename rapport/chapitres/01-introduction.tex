@@ -1,0 +1,107 @@
+\chapter*{Introduction Générale}
+\addcontentsline{toc}{chapter}{Introduction Générale}
+
+\section*{Contexte}
+
+Active Directory est le socle d'identité de la très grande majorité des
+entreprises. Introduit avec Windows 2000, il centralise l'authentification,
+l'autorisation et la gestion des machines d'un réseau d'entreprise. Plus de
+vingt ans plus tard, il reste si répandu qu'un attaquant qui compromet un
+domaine Active Directory compromet, de fait, l'ensemble du système
+d'information qu'il gouverne.
+
+Cette centralité fait sa fragilité. Active Directory est un système
+\emph{cumulatif} : les droits s'ajoutent, les comptes de service se
+multiplient, les délégations accordées « pour dépanner » ne sont jamais
+retirées. Chaque décision prise isolément paraît anodine ; c'est leur
+accumulation qui ouvre un chemin.
+
+\begin{infobox}[Le constat qui fonde ce travail]
+La plupart des compromissions de domaine n'exploitent \textbf{aucune faille
+logicielle}. Elles enchaînent des fonctions documentées de Kerberos et
+d'Active Directory, utilisées exactement comme elles ont été conçues, sur une
+configuration qui les autorise à tort.
+\end{infobox}
+
+\section*{Problématique}
+
+Le sujet pose la question suivante :
+
+\begin{quote}
+\emph{Comment identifier et exploiter les faiblesses de configuration d'un
+environnement Active Directory afin d'évaluer les risques d'élévation de
+privilèges et de compromission du domaine ?}
+\end{quote}
+
+Cette formulation contient deux exigences distinctes, et c'est leur
+articulation qui structure ce rapport. \textbf{Identifier} relève de l'audit :
+il faut une méthode d'énumération reproductible, capable de distinguer une
+configuration par défaut d'une erreur réelle. \textbf{Exploiter} relève de la
+preuve : une faiblesse théorique n'engage personne tant qu'un chemin complet
+n'a pas été démontré de bout en bout.
+
+Nous y ajoutons une troisième exigence, implicite dans le livrable mais
+décisive : \textbf{corriger et vérifier}. Un audit qui liste des
+vulnérabilités sans mesurer l'effet des correctifs n'a pas démontré grand
+chose.
+
+\section*{Objectifs}
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+  \item Déployer un domaine Active Directory réaliste et entièrement
+        reproductible, puis y introduire des erreurs de configuration
+        représentatives de ce que l'on rencontre en entreprise.
+  \item Conduire une campagne d'intrusion complète, \textbf{commande par
+        commande}, depuis une position d'attaquant sans aucun identifiant
+        initial.
+  \item Cartographier les chemins d'élévation de privilèges et démontrer au
+        moins deux voies indépendantes menant à la compromission totale.
+  \item Produire un jeu de correctifs sous forme de scripts, puis
+        \textbf{rejouer les mêmes attaques à l'identique} pour mesurer leur
+        efficacité.
+\end{enumerate}
+
+\section*{Démarche adoptée}
+
+Trois choix méthodologiques méritent d'être énoncés d'emblée, car ils
+engagent tout le reste du travail.
+
+\subsection*{Les attaques sont jouées à la main}
+
+Aucun script n'enchaîne la campagne d'intrusion. Chaque commande est lancée
+individuellement, sa sortie brute est capturée et horodatée, et son résultat
+est interprété avant de passer à la suivante. Ce choix coûte du temps ; il
+garantit que chaque étape est comprise et défendable, et il permet de
+documenter les \emph{échecs} autant que les réussites --- ce qui, on le verra,
+s'est révélé la partie la plus instructive.
+
+Les scripts de rejeu existent, mais ils servent exclusivement à reproduire la
+campagne \emph{à l'identique} sur l'environnement corrigé, pour que la
+comparaison avant/après porte sur des commandes strictement égales.
+
+\subsection*{Deux environnements, une seule conception}
+
+Le laboratoire a été conçu pour VMware Workstation, qui reste l'architecture
+de référence de ce rapport, puis déployé sur Amazon Web Services sous forme
+d'infrastructure as code. Cette double cible n'est pas une redondance : elle
+met en évidence des différences de comportement réelles --- le réseau AWS ne
+transporte ni diffusion ni multidiffusion, ce qui rend inopérantes des
+attaques qui fonctionnent sur un réseau commuté classique.
+
+\subsection*{Chaque preuve est tracée}
+
+Toute capture versée au dossier porte la commande exacte qui l'a produite, la
+machine depuis laquelle elle a été lancée, son horodatage et l'état du
+laboratoire au moment de l'exécution. Sans cette traçabilité, une capture
+d'écran ne prouve rien.
+
+\section*{Organisation du rapport}
+
+Le \textbf{chapitre 1} présente la planification du projet. Le
+\textbf{chapitre 2} établit l'état de l'art : fonctionnement de Kerberos,
+taxonomie des attaques visant Active Directory, et comparaison des outils
+retenus. Le \textbf{chapitre 3} décrit la conception du laboratoire et les
+six scénarios de vulnérabilité introduits. Le \textbf{chapitre 4} détaille
+l'implémentation et l'automatisation du déploiement. Le \textbf{chapitre 5},
+cœur du travail, retrace la campagne d'intrusion complète. Le
+\textbf{chapitre 6} présente les correctifs et la comparaison avant/après.

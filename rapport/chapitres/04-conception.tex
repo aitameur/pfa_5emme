@@ -1,0 +1,133 @@
+\chapter{Conception du Laboratoire}
+
+\section{Principes directeurs}
+
+Trois principes ont guidé la conception, et chacun répond à une exigence du
+sujet.
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+  \item \textbf{Réalisme.} Les vulnérabilités introduites ne sont pas des
+        caricatures. Chacune correspond à une pratique observée en
+        entreprise : un compte de service créé à la hâte, un droit de
+        réplication accordé à un outil de synchronisation puis oublié, une
+        délégation posée pour faire fonctionner une application web.
+  \item \textbf{Reproductibilité intégrale.} Tout ce qui est fait à la souris
+        doit exister sous forme de script. Un correcteur doit pouvoir
+        reconstruire le laboratoire à l'identique.
+  \item \textbf{Isolement.} Le segment n'est routé vers aucun réseau réel.
+\end{enumerate}
+
+\section{Topologie de référence}
+
+\renewcommand{\arraystretch}{1.3}
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}>{\bfseries}l l c c l@{}}
+\toprule
+\textbf{Machine} & \textbf{Système} & \textbf{vCPU} & \textbf{RAM} & \textbf{Adresse} \\
+\midrule
+DC01   & Windows Server 2022 --- AD DS + DNS & 2 & 3 Go & \texttt{10.10.10.10} \\
+WS01   & Windows 10 Entreprise, membre       & 2 & 3 Go & \texttt{10.10.10.20} \\
+WS02   & Clone lié de WS01, membre           & 2 & 2 Go & \texttt{10.10.10.21} \\
+KALI01 & Distribution d'audit, non jointe    & 2 & 4 Go & \texttt{10.10.10.100} \\
+Hôte   & Hyperviseur uniquement              & --- & --- & \texttt{10.10.10.1} \\
+\bottomrule
+\end{tabular}
+\caption{Topologie de référence du laboratoire}
+\end{table}
+
+Domaine \dom{} (NetBIOS \texttt{PFA}), segment \texttt{10.10.10.0/24} en
+réseau privé à l'hôte, serveur DHCP désactivé, adressage statique.
+
+\begin{alertbox}[Une règle qui casse silencieusement un laboratoire AD]
+\textbf{Un seul serveur DNS, \texttt{10.10.10.10}, sur toutes les machines du
+domaine, sans résolveur public en secondaire.} Dès que Windows bascule sur le
+résolveur public, la résolution de
+\texttt{\_ldap.\_tcp.dc.\_msdcs.pfa.local} échoue, et la jonction au domaine
+comme l'énumération Kerberos s'interrompent sur une erreur trompeuse.
+\end{alertbox}
+
+\section{Seconde cible de déploiement : le cloud}
+
+La même topologie a été portée sur Amazon Web Services sous forme
+d'infrastructure as code. Trois écarts ont été imposés par la plateforme et
+sont assumés comme tels.
+
+\begin{longtable}{@{}>{\bfseries}p{4.2cm} p{9.8cm}@{}}
+\toprule
+\textbf{Écart} & \textbf{Conséquence} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Écart} & \textbf{Conséquence} \\
+\midrule
+\endhead
+Postes sous Windows Server & Aucune image Windows client n'est publiée sur la plateforme. Sans incidence sur les attaques étudiées. \\
+Un poste en installation minimale & Pas d'interface graphique ; impose des outils en ligne de commande. \\
+Absence de diffusion et de multidiffusion & Les attaques d'empoisonnement de résolution de noms sont inopérantes. Kerberoasting, AS-REP, abus d'ACL, DCSync et délégation se comportent à l'identique. \\
+\bottomrule
+\end{longtable}
+
+\begin{infobox}[Ce que cet écart apprend]
+L'inopérance des attaques de diffusion sur le cloud n'est pas un défaut du
+laboratoire : c'est un \textbf{résultat}. Elle illustre qu'un changement
+d'infrastructure modifie la surface d'attaque sans rien changer à la
+configuration de l'annuaire. Une attaque qui n'a besoin que de DNS et de SMB
+--- l'abus des zones DNS intégrées --- reste quant à elle praticable.
+\end{infobox}
+
+\section{Structure de l'annuaire}
+
+L'annuaire comporte \textbf{31 comptes} : 24 utilisateurs nominatifs répartis
+en unités d'organisation métier (Commercial, Finance, Direction, Ressources
+humaines, Informatique), 4 comptes de service et 3 comptes intégrés.
+
+La hiérarchie de groupes reproduit un modèle courant : des groupes globaux
+métier, imbriqués dans des groupes de ressources. Cette imbrication est
+volontaire --- elle rend les chemins d'élévation moins lisibles qu'une
+affectation directe, ce qui est précisément le cas en entreprise.
+
+\section{Les six scénarios de vulnérabilité}
+
+\renewcommand{\arraystretch}{1.4}
+\begin{longtable}{@{}>{\bfseries}p{0.8cm} p{4.6cm} p{8.6cm}@{}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Scénario} & \textbf{Réalisme : d'où vient cette erreur} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Scénario} & \textbf{Réalisme : d'où vient cette erreur} \\
+\midrule
+\endhead
+1 & Comptes de service avec SPN et mots de passe faibles, chiffrement RC4 imposé & Comptes créés à l'installation d'une application, mot de passe choisi « provisoirement », jamais changé car il n'expire pas \\
+2 & Comptes sans pré-authentification Kerberos & Case cochée pour faire fonctionner un client tiers ancien \\
+3 & Chaîne d'ACL déléguées sur quatre sauts & Droits accordés au support pour dépanner, puis jamais revus \\
+4 & Délégations : non contrainte, contrainte, et droit d'écriture du RBCD & Délégation posée pour une application web ; droit d'écriture accordé à l'équipe de support pour gérer les postes \\
+5 & Mot de passe en clair dans une préférence de stratégie de groupe & Pratique historique, antérieure au correctif Microsoft de 2014 \\
+6 & Stratégies de groupe permissives sur les postes & Assouplissements accumulés pour « débloquer » des utilisateurs \\
+\bottomrule
+\end{longtable}
+
+\begin{alertbox}[Ce qui n'est pas une vulnérabilité]
+Les serveurs membres ferment par défaut les ports de partage de fichiers, ce
+qui bloque silencieusement tout mouvement latéral. Une stratégie de groupe les
+ouvre : il s'agit d'un \textbf{socle sain}, correspondant à un parc
+d'entreprise administré à distance, et non d'une vulnérabilité introduite.
+Le confondre avec un scénario d'attaque fausserait l'analyse.
+\end{alertbox}
+
+\section{Gestion des états}
+
+\begin{center}
+\begin{tikzpicture}[node distance=2.4cm]
+  \node[wideblock=gray] (sain) {\texttt{10-lab-sain}\\[2pt]\footnotesize annuaire conforme};
+  \node[wideblock=gray, below=1.1cm of sain] (vuln) {\texttt{20-vulnerable}\\[2pt]\footnotesize six scénarios appliqués};
+  \node[wideblock=gray, below=1.1cm of vuln] (corr) {\texttt{30-corrige}\\[2pt]\footnotesize correctifs appliqués};
+  \draw[arrow=black] (sain) -- (vuln);
+  \draw[arrow=black] (vuln) -- (corr);
+\end{tikzpicture}
+\end{center}
+
+La comparaison avant/après exigée par le sujet consiste à rejouer la campagne
+d'intrusion sur \texttt{20-vulnerable} puis sur \texttt{30-corrige}, et à
+comparer les résultats commande par commande.

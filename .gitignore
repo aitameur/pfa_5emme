@@ -18,6 +18,7 @@ override.tf.json
 terraform.rc
 tfplan
 *.tfplan
+rapport_exemple/*
 
 # ---- Cles et secrets ----
 *.pem
@@ -73,3 +74,15 @@ desktop.ini
 !.env.example
 credentials
 aws_credentials*
+
+# ---- LaTeX : fichiers intermediaires ----
+# Le PDF compile EST un livrable : il reste versionne.
+rapport/**/*.aux
+rapport/**/*.log
+rapport/**/*.toc
+rapport/**/*.lof
+rapport/**/*.lot
+rapport/**/*.out
+rapport/**/*.fls
+rapport/**/*.fdb_latexmk
+rapport/**/*.synctex.gz

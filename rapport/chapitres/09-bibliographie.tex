@@ -1,0 +1,70 @@
+\chapter*{Bibliographie}
+\addcontentsline{toc}{chapter}{Bibliographie}
+
+\section*{Spécifications et documentation officielle}
+
+\begin{enumerate}[leftmargin=*, itemsep=5pt, label={[\arabic*]}]
+  \item \textsc{Neuman}~C., \textsc{Yu}~T., \textsc{Hartman}~S.,
+        \textsc{Raeburn}~K. \emph{The Kerberos Network Authentication Service
+        (V5)}, RFC~4120, IETF, 2005.
+  \item \textsc{Microsoft}. \emph{[MS-PAC] --- Privilege Attribute Certificate
+        Data Structure}. Spécification de protocole ouverte.
+  \item \textsc{Microsoft}. \emph{[MS-SFU] --- Kerberos Protocol Extensions:
+        Service for User and Constrained Delegation Protocol}.
+  \item \textsc{Microsoft}. \emph{[MS-DRSR] --- Directory Replication Service
+        (DRS) Remote Protocol}.
+  \item \textsc{Microsoft}. \emph{[MS-ADTS] --- Active Directory Technical
+        Specification}.
+  \item \textsc{Sermersheim}~J. \emph{Lightweight Directory Access Protocol
+        (LDAP): The Protocol}, RFC~4511, IETF, 2006.
+\end{enumerate}
+
+\section*{Durcissement et recommandations}
+
+\begin{enumerate}[leftmargin=*, itemsep=5pt, label={[\arabic*]}, start=7]
+  \item \textsc{ANSSI}. \emph{Points de contrôle Active Directory}. Agence
+        nationale de la sécurité des systèmes d'information.
+  \item \textsc{ANSSI}. \emph{Recommandations de sécurité relatives à Active
+        Directory}.
+  \item \textsc{Microsoft}. \emph{KB5020805 --- How to manage Kerberos
+        protocol changes related to CVE-2022-37967}, 2022.
+  \item \textsc{Microsoft}. \emph{KB2962486 --- MS14-025: Vulnerability in
+        Group Policy Preferences could allow elevation of privilege}, 2014.
+  \item \textsc{Microsoft}. \emph{AD Forest Recovery --- Resetting the krbtgt
+        password}.
+  \item \textsc{Microsoft}. \emph{Group Managed Service Accounts Overview}.
+\end{enumerate}
+
+\section*{Outils employés}
+
+\begin{enumerate}[leftmargin=*, itemsep=5pt, label={[\arabic*]}, start=13]
+  \item \textsc{Fortra}. \emph{Impacket --- Collection of Python classes for
+        working with network protocols}.
+  \item \textsc{SpecterOps}. \emph{BloodHound Community Edition}.
+  \item \textsc{NetExec project}. \emph{NetExec --- Network execution tool}.
+  \item \textsc{CravateRouge}. \emph{bloodyAD --- Active Directory privilege
+        escalation framework}.
+  \item \textsc{ropnop}. \emph{Kerbrute --- Kerberos pre-auth bruteforcing}.
+  \item \textsc{hashcat team}. \emph{hashcat --- Advanced password recovery}.
+  \item \textsc{Nmap project}. \emph{Nmap Network Scanning}.
+\end{enumerate}
+
+\section*{Travaux de référence sur les techniques étudiées}
+
+\begin{enumerate}[leftmargin=*, itemsep=5pt, label={[\arabic*]}, start=20]
+  \item \textsc{Medin}~T. \emph{Attacking Kerberos: Kicking the Guard Dog of
+        Hades}. DerbyCon, 2014. \emph{(Introduction du Kerberoasting.)}
+  \item \textsc{Delpy}~B. \emph{Mimikatz et la sécurité Windows}.
+        \emph{(Travaux à l'origine de la divulgation du Golden Ticket.)}
+  \item \textsc{Robbins}~A., \textsc{Vazarkar}~R., \textsc{Schroeder}~W.
+        \emph{Six Degrees of Domain Admin}. DEF CON~24, 2016.
+        \emph{(Fondement de l'approche par graphe.)}
+  \item \textsc{Schroeder}~W. \emph{S4U2Pwnage --- Abusing Kerberos
+        Constrained Delegation}, 2016.
+  \item \textsc{Shutdown}~E., \textsc{Medin}~T. \emph{Resource-Based
+        Constrained Delegation Abuse}, 2019.
+  \item \textsc{MITRE}. \emph{ATT\&CK Enterprise Matrix} --- techniques
+        T1558 (\emph{Steal or Forge Kerberos Tickets}), T1003.006
+        (\emph{DCSync}), T1550 (\emph{Use Alternate Authentication
+        Material}).
+\end{enumerate}

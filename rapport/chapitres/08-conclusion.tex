@@ -1,0 +1,100 @@
+\chapter*{Conclusion Générale}
+\addcontentsline{toc}{chapter}{Conclusion Générale}
+
+\section*{Ce qui a été démontré}
+
+La problématique posée demandait comment identifier et exploiter les
+faiblesses de configuration d'un environnement Active Directory afin
+d'évaluer les risques d'élévation de privilèges.
+
+La réponse apportée est une campagne complète, menée depuis une position sans
+aucun identifiant jusqu'à la compromission totale du domaine, par
+\textbf{deux voies techniquement indépendantes}, complétée par une
+persistance durable et un mouvement latéral vers un poste de travail.
+
+\begin{successbox}[Le résultat qui résume le travail]
+Aucune faille logicielle n'a été exploitée. Aucun exploit mémoire, aucun code
+malveillant déposé, aucun contournement de défense. Uniquement des fonctions
+documentées de Kerberos et d'Active Directory, utilisées exactement comme
+elles ont été conçues --- sur une configuration qui les autorisait à tort.
+\end{successbox}
+
+\section*{Les trois enseignements}
+
+\subsection*{La vulnérabilité n'est pas dans le droit, elle est dans son périmètre}
+
+Aucune des primitives exploitées n'est illégitime. Réinitialiser un mot de
+passe est la fonction même d'un guichet de support. Déléguer une
+authentification est le fonctionnement normal d'une application web. Répliquer
+l'annuaire est ce que font les contrôleurs de domaine entre eux.
+
+Ce qui transforme ces fonctions en chemins d'attaque, c'est leur
+\textbf{portée} : un droit accordé sur le domaine entier plutôt que sur une
+unité d'organisation, une délégation jamais retirée, un droit de réplication
+accordé à un outil puis oublié.
+
+\subsection*{Un échec d'outil n'est pas une absence de vulnérabilité}
+
+Plusieurs commandes ont échoué pour des raisons étrangères à la sécurité du
+domaine : un algorithme cryptographique retiré d'une bibliothèque système, une
+variable d'environnement oubliée, un outil gérant mal un cache
+d'authentification.
+
+Dans chaque cas, un second outil parlant le même protocole a réussi
+l'opération. S'arrêter à la première erreur aurait conduit à déclarer
+l'environnement protégé alors qu'il ne l'était pas. C'est le risque le plus
+concret d'un audit mené trop vite.
+
+\subsection*{« A résisté » ne veut pas dire « est robuste »}
+
+Deux comptes de service ont survécu au dictionnaire générique pour des raisons
+opposées : l'un avait un secret réellement aléatoire, l'autre un secret faible
+mais absent du dictionnaire employé. Un dictionnaire générique mesure la
+\emph{popularité} d'un mot de passe, pas son entropie --- et un vocabulaire
+ciblé, construit à partir d'informations publiques obtenues sans aucun
+identifiant, a cassé le second avec un espace de recherche neuf fois plus
+petit.
+
+\section*{Limites du travail}
+
+Trois limites sont à énoncer clairement.
+
+\begin{enumerate}[leftmargin=*, itemsep=4pt]
+  \item \textbf{Le laboratoire reste un laboratoire.} Un domaine de production
+        compte des milliers d'objets, des applications tierces et un
+        historique de plusieurs années. La densité de chemins d'attaque y est
+        supérieure, pas inférieure --- mais le bruit de fond l'est aussi.
+  \item \textbf{La détection n'a pas été éprouvée en conditions réelles.} Les
+        corrélations proposées sont fondées sur les événements effectivement
+        générés, mais aucune solution de supervision n'a été déployée pour
+        mesurer leur taux de faux positifs.
+  \item \textbf{Un défaut de conception du laboratoire a été trouvé en cours
+        d'exécution} --- un saut de la chaîne d'ACL était redondant. Il est
+        documenté plutôt que masqué, car il illustre précisément ce que
+        l'outillage apporte à l'audit : il révèle des raccourcis que le modèle
+        théorique ignore.
+\end{enumerate}
+
+\section*{Perspectives}
+
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item Étendre le laboratoire à une \textbf{forêt multi-domaines} pour
+        traiter les relations de confiance, absentes de la topologie actuelle.
+  \item Introduire une \textbf{autorité de certification d'entreprise} et
+        étudier les chemins d'élévation par modèles de certificat, devenus la
+        première cause de compromission de domaine ces dernières années.
+  \item Déployer une \textbf{supervision} et mesurer effectivement le taux de
+        détection des corrélations proposées.
+\end{itemize}
+
+\section*{Bilan personnel}
+
+Le choix méthodologique le plus structurant de ce projet a été de mener les
+attaques \textbf{à la main, commande par commande}, plutôt que d'exécuter un
+script d'enchaînement. Ce choix a coûté du temps.
+
+Il a aussi produit la matière la plus solide du rapport : la compréhension de
+chaque étape, la capacité à diagnostiquer trois échecs successifs jusqu'à leur
+cause racine unique, et la découverte d'un défaut de conception que le modèle
+théorique ne laissait pas voir. Un script qui enchaîne tout aurait rendu le
+même résultat final, sans aucun de ces apprentissages.
