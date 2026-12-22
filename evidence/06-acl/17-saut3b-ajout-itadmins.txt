@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/usr/local/bin/bloodyAD", line 6, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/opt/pipx/venvs/bloodyad/lib/python3.12/site-packages/bloodyAD/main.py", line 342, in main
+    asyncio.run(amain())
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/bloodyad/lib/python3.12/site-packages/bloodyAD/main.py", line 272, in amain
+    output = await result
+             ^^^^^^^^^^^^
+  File "/opt/pipx/venvs/bloodyad/lib/python3.12/site-packages/bloodyAD/cli_modules/add.py", line 467, in groupMember
+    await ldap.bloodymodify(group, {"member": [(Change.ADD.value, member_transformed)]})
+  File "/opt/pipx/venvs/bloodyad/lib/python3.12/site-packages/bloodyAD/network/ldap.py", line 341, in bloodymodify
+    raise err
+badldap.commons.exceptions.LDAPModifyException: entryAlreadyExists for CN=GG_IT_Admins,OU=Groupes,OU=PFA,DC=pfa,DC=local (Attr) — Reason:(ERROR_MEMBER_IN_ALIAS) The specified account name is already a member of the group.

@@ -1,0 +1,2 @@
+LDAP                     10.10.10.10     389    DC01             [*] Windows Server 2022 Build 20348 (name:DC01) (domain:pfa.local) (signing:None) (channel binding:No TLS cert) 
+LDAP                     10.10.10.10     389    DC01             [+] pfa.local\t.dubois:Pfa-Lab-Dubois-2026! 

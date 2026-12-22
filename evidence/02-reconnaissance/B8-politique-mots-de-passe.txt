@@ -1,0 +1,6 @@
+dn: DC=pfa,DC=local
+lockoutThreshold: 0
+maxPwdAge: -9223372036854775808
+minPwdLength: 7
+pwdProperties: 1
+

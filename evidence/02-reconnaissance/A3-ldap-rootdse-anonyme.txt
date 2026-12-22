@@ -1,0 +1,13 @@
+dn:
+supportedSASLMechanisms: GSSAPI
+supportedSASLMechanisms: GSS-SPNEGO
+supportedSASLMechanisms: EXTERNAL
+supportedSASLMechanisms: DIGEST-MD5
+domainFunctionality: 7
+dnsHostName: DC01.pfa.local
+namingContexts: DC=pfa,DC=local
+namingContexts: CN=Configuration,DC=pfa,DC=local
+namingContexts: CN=Schema,CN=Configuration,DC=pfa,DC=local
+namingContexts: DC=DomainDnsZones,DC=pfa,DC=local
+namingContexts: DC=ForestDnsZones,DC=pfa,DC=local
+

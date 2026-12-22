@@ -1,0 +1,2 @@
+Operations error (1)
+Additional information: 000004DC: LdapErr: DSID-0C090E00, comment: In order to perform this operation a successful bind must be completed on the connection., data 0, v4f7c

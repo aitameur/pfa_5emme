@@ -1,0 +1,34 @@
+dn: CN=krbtgt,CN=Users,DC=pfa,DC=local
+sAMAccountName: krbtgt
+servicePrincipalName: kadmin/changepw
+msDS-SupportedEncryptionTypes: 0
+
+dn: CN=Service SQL,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_sql
+servicePrincipalName: MSSQLSvc/dc01.pfa.local
+servicePrincipalName: MSSQLSvc/dc01.pfa.local:1433
+msDS-SupportedEncryptionTypes: 4
+
+dn: CN=Service Web,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_web
+servicePrincipalName: HTTP/intranet
+servicePrincipalName: HTTP/intranet.pfa.local
+msDS-SupportedEncryptionTypes: 4
+
+dn: CN=Service Backup,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_backup
+servicePrincipalName: CIFS/backup.pfa.local
+msDS-SupportedEncryptionTypes: 4
+
+dn: CN=Service Share,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_share
+servicePrincipalName: HOST/files.pfa.local
+servicePrincipalName: CIFS/files.pfa.local
+msDS-SupportedEncryptionTypes: 4
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

@@ -1,0 +1,9 @@
+dn: CN=WS02,OU=Postes,OU=PFA,DC=pfa,DC=local
+userAccountControl: 4096
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

@@ -1,0 +1,15 @@
+dn: CN=Lucas Fontaine,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: l.fontaine
+
+dn: CN=Olivier Chevalier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: o.chevalier
+
+dn: CN=Yasmine Breton,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: y.breton
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

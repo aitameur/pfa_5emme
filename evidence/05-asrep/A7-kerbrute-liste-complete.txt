@@ -1,0 +1,37 @@
+
+    __             __               __     
+   / /_____  _____/ /_  _______  __/ /____ 
+  / //_/ _ \/ ___/ __ \/ ___/ / / / __/ _ \
+ / ,< /  __/ /  / /_/ / /  / /_/ / /_/  __/
+/_/|_|\___/_/  /_.___/_/   \__,_/\__/\___/                                        
+
+Version: v1.0.3 (9dad6e1) - 12/22/26 - Ronnie Flathers @ropnop
+
+2026/12/22 17:27:38 >  Using KDC(s):[0m
+2026/12/22 17:27:38 >  	10.10.10.10:88
+[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 s.moreau@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 p.lefevre@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 t.dubois@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 c.bernard@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 j.martin@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 a.rousseau@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 n.garnier@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 f.girard@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 m.leroy@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 e.blanc@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 h.perrin@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 v.mercier@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 i.lemaire@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 k.robin@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 d.faure@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 c.noel@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 b.masson@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 r.gauthier@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 a.lambert@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 g.renard@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 z.olivier@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 l.fontaine@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 o.chevalier@pfa.local[0m
+[32m2026/12/22 17:27:38 >  [+] VALID USERNAME:	 y.breton@pfa.local[0m
+2026/12/22 17:27:38 >  Done! Tested 30 usernames (24 valid) in 0.012 seconds[0m

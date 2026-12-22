@@ -1,0 +1,84 @@
+dn: CN=GG_Backup_Operators,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Exploitation des sauvegardes
+member: CN=Service Backup,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_Backup_Operators
+
+dn: CN=GG_Commercial,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Acces au CRM
+member: CN=Zoe Olivier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Anais Lambert,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Romain Gauthier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=loca
+ l
+member: CN=Yasmine Breton,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Benjamin Masson,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=loca
+ l
+member: CN=Chloe Noel,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Karim Robin,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=David Faure,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_Commercial
+
+dn: CN=GG_Direction,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Comite de direction
+member: CN=Sophie Moreau,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Pierre Lefevre,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_Direction
+
+dn: CN=GG_FileShare_RW,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Ecriture sur les partages departementaux
+member: CN=GG_Commercial,OU=Groupes,OU=PFA,DC=pfa,DC=local
+member: CN=GG_RH,OU=Groupes,OU=PFA,DC=pfa,DC=local
+member: CN=GG_Finance,OU=Groupes,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_FileShare_RW
+
+dn: CN=GG_Finance,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Acces aux donnees comptables
+member: CN=Hugo Perrin,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Emma Blanc,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Francois Girard,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Marie Leroy,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_Finance
+
+dn: CN=GG_Helpdesk,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Guichet unique, reinitialisation de mots de passe
+member: CN=Amelie Rousseau,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Julien Martin,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_Helpdesk
+
+dn: CN=GG_IT_Admins,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Administrateurs de l'infrastructure
+member: CN=Thomas Dubois,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Claire Bernard,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_IT_Admins
+
+dn: CN=GG_IT_Support,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Support de niveau 1 et 2
+member: CN=Lucas Fontaine,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Amelie Rousseau,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Julien Martin,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_IT_Support
+
+dn: CN=GG_RH,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Acces aux dossiers du personnel
+member: CN=Ines Lemaire,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Olivier Chevalier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+member: CN=Valerie Mercier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_RH
+
+dn: CN=GG_SQL_Admins,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Administration des bases de donnees
+member: CN=Nicolas Garnier,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_SQL_Admins
+
+dn: CN=GG_VPN_Users,OU=Groupes,OU=PFA,DC=pfa,DC=local
+description: Acces distant
+member: CN=GG_Commercial,OU=Groupes,OU=PFA,DC=pfa,DC=local
+member: CN=GG_IT_Admins,OU=Groupes,OU=PFA,DC=pfa,DC=local
+member: CN=GG_Direction,OU=Groupes,OU=PFA,DC=pfa,DC=local
+sAMAccountName: GG_VPN_Users
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

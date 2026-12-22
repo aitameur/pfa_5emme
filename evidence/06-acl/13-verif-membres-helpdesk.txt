@@ -1,0 +1,3 @@
+
+distinguishedName: CN=GG_Helpdesk,OU=Groupes,OU=PFA,DC=pfa,DC=local
+member: CN=Lucas Fontaine,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local; CN=Amelie Rousseau,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local; CN=Julien Martin,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local

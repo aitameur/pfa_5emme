@@ -1,0 +1,2 @@
+SMB                      DC01.pfa.local  445    DC01             [*] Windows Server 2022 Build 20348 x64 (name:DC01) (domain:pfa.local) (signing:True) (SMBv1:False) (Null Auth:True) (DC:True)
+SMB                      DC01.pfa.local  445    DC01             [-] PFA.LOCAL\fantome from ccache STATUS_MORE_PROCESSING_REQUIRED 

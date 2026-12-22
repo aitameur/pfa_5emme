@@ -1,0 +1,155 @@
+dn: CN=Administrator,CN=Users,DC=pfa,DC=local
+sAMAccountName: Administrator
+
+dn: CN=Guest,CN=Users,DC=pfa,DC=local
+sAMAccountName: Guest
+
+dn: CN=krbtgt,CN=Users,DC=pfa,DC=local
+sAMAccountName: krbtgt
+
+dn: CN=Pierre Lefevre,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directeur general
+department: Direction
+sAMAccountName: p.lefevre
+
+dn: CN=Sophie Moreau,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directrice administrative
+department: Direction
+sAMAccountName: s.moreau
+
+dn: CN=Claire Bernard,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Administratrice systeme
+department: IT
+sAMAccountName: c.bernard
+
+dn: CN=Thomas Dubois,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Administrateur reseau
+department: IT
+sAMAccountName: t.dubois
+
+dn: CN=Julien Martin,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Technicien support
+department: IT
+sAMAccountName: j.martin
+
+dn: CN=Amelie Rousseau,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Technicienne support
+department: IT
+sAMAccountName: a.rousseau
+
+dn: CN=Nicolas Garnier,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Ingenieur bases de donnees
+department: IT
+sAMAccountName: n.garnier
+
+dn: CN=Lucas Fontaine,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Alternant infrastructure
+department: IT
+sAMAccountName: l.fontaine
+
+dn: CN=Marie Leroy,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Responsable comptable
+department: Finance
+sAMAccountName: m.leroy
+
+dn: CN=Francois Girard,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Comptable
+department: Finance
+sAMAccountName: f.girard
+
+dn: CN=Emma Blanc,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Comptable
+department: Finance
+sAMAccountName: e.blanc
+
+dn: CN=Hugo Perrin,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Controleur de gestion
+department: Finance
+sAMAccountName: h.perrin
+
+dn: CN=Valerie Mercier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directrice des RH
+department: RH
+sAMAccountName: v.mercier
+
+dn: CN=Olivier Chevalier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Charge de recrutement
+department: RH
+sAMAccountName: o.chevalier
+
+dn: CN=Ines Lemaire,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Gestionnaire de paie
+department: RH
+sAMAccountName: i.lemaire
+
+dn: CN=David Faure,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directeur commercial
+department: Commercial
+sAMAccountName: d.faure
+
+dn: CN=Karim Robin,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial grands comptes
+department: Commercial
+sAMAccountName: k.robin
+
+dn: CN=Chloe Noel,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commerciale
+department: Commercial
+sAMAccountName: c.noel
+
+dn: CN=Benjamin Masson,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+sAMAccountName: b.masson
+
+dn: CN=Yasmine Breton,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Assistante commerciale
+department: Commercial
+sAMAccountName: y.breton
+
+dn: CN=Romain Gauthier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+sAMAccountName: r.gauthier
+
+dn: CN=Anais Lambert,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commerciale
+department: Commercial
+sAMAccountName: a.lambert
+
+dn: CN=Gabriel Renard,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+sAMAccountName: g.renard
+
+dn: CN=Zoe Olivier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Assistante commerciale
+department: Commercial
+sAMAccountName: z.olivier
+
+dn: CN=Service SQL,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service SQL Server
+department: IT
+sAMAccountName: svc_sql
+
+dn: CN=Service Web,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service IIS
+department: IT
+sAMAccountName: svc_web
+
+dn: CN=Service Backup,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service sauvegarde
+department: IT
+sAMAccountName: svc_backup
+
+dn: CN=Service Share,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service partage
+department: IT
+sAMAccountName: svc_share
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

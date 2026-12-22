@@ -1,0 +1,19 @@
+dn: CN=DC01,OU=Domain Controllers,DC=pfa,DC=local
+sAMAccountName: DC01$
+
+dn: CN=WS01,OU=Postes,OU=PFA,DC=pfa,DC=local
+sAMAccountName: WS01$
+
+dn: CN=Service Web,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_web
+msDS-AllowedToDelegateTo: ldap/DC01.pfa.local
+msDS-AllowedToDelegateTo: host/DC01.pfa.local
+msDS-AllowedToDelegateTo: cifs/DC01
+msDS-AllowedToDelegateTo: cifs/DC01.pfa.local
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+

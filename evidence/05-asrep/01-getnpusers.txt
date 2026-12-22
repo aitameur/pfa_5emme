@@ -1,0 +1,32 @@
+Impacket v0.13.1 - Copyright Fortra, LLC and its affiliated companies 
+
+[-] User p.lefevre doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User s.moreau doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User c.bernard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User t.dubois doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User j.martin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User a.rousseau doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User n.garnier doesn't have UF_DONT_REQUIRE_PREAUTH set
+$krb5asrep$23$l.fontaine@PFA.LOCAL:6f67c8950f035bcf4aaf37a77d2f9dfe$28121edb0de5b0022e39273ec9e639a9e8c8dd29954940079a971cea0cb241a63766a328519e713158fc47b5220b868be5eeaa8c500cc5108791a84b950ce3527d99b624897c59239941f293ada324d0f8f1aa1d03d343488dc9cf23876fed1e22ff6a16116feb9ee746679aaccc878a3da1c8949ec2095554de6185a9eb529aaa970bad9f294f2ec257080ed3c63e686d93ff1352c8c32340c67c864b743e3a75ece00df601bcd0979773f1b2e8932193b0f55aff3bda598b0853f1c90b66699739eaa4f976b40bb62db6938a407a02ed61968e546e2075938440f8aee0024b0be5de9a3e2a
+[-] User m.leroy doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User f.girard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User e.blanc doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User h.perrin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User v.mercier doesn't have UF_DONT_REQUIRE_PREAUTH set
+$krb5asrep$23$o.chevalier@PFA.LOCAL:395169e97d8f580758a5ea39b230dfa3$2dc7eb5fac3bda143b77691f981a4d389eec372acfd4b0ece6e4e49d0cfa893b53e2144f65d680dbaa6071c4b807b7ae81bd90dada7229cc75402f07884ec6d9d2b5089e18d5bdd6501a6152b9d8574782b7144074e0def6d2c48b8abd9b9e8d6133c9a6c1c855dcd653d139281c73740f7d666edf348dd92046d0fd01d6ee7dade75e1e1c1dbc6b68694fb827bddf91853e6e529e7089f4470652a36dd3b0fcae133828dfcc9db03f6d7a2a3d340c18a97c7fbb418974a1ea8da9073ea92d79af75dc34752af1cd832d49d1984007b844def93aaaa2d9232a09cf3bce9464d49e86386243ac
+[-] User i.lemaire doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User d.faure doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User k.robin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User c.noel doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User b.masson doesn't have UF_DONT_REQUIRE_PREAUTH set
+$krb5asrep$23$y.breton@PFA.LOCAL:ca3a37fe7d50596fc1ed015932edd87e$1ffb00822dd2142a4a9f998a596f928a674bd9f2ac64b9f1ec6d93e44a64a51b8dd2fb63d43e4cf3c54ed3f121720fd8f3e2dc11a6010d4267587ba85819ad82560c92e409faa7d38f94fcf54375cacdda6c83d26c8debbb50a496c019cf156e6d95f4424ee2101c8b1be555a87e697a007549afb694ff6c98daf6c227dea99f6a9d5d51a37f501bcd76eee5aebda96b3fa66d9020de62e69209077157703e9110a9b20b430f3d1c62e6006a9ac6434705f465aeda2a19ce7a41174c68409fbc98d727b62ad4db4199be8c75a77abd826d4e86b8f95722e0974973fea112119084a30e2d8133
+[-] User r.gauthier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User a.lambert doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User g.renard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User z.olivier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)
+[-] Kerberos SessionError: KDC_ERR_C_PRINCIPAL_UNKNOWN(Client not found in Kerberos database)

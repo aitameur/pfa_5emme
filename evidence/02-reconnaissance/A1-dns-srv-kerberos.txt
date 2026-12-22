@@ -1,0 +1,1 @@
+_kerberos._tcp.dc._msdcs.pfa.local. 600	IN SRV	0 100 88 dc01.pfa.local.
