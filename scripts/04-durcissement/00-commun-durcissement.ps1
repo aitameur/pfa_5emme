@@ -17,6 +17,72 @@
 Set-StrictMode -Version Latest
 
 # ---------------------------------------------------------------------------
+# Lecture sure sous Set-StrictMode -Version Latest
+#
+# Le mode strict est actif dans tout le projet (00-common.ps1). Il transforme
+# trois lectures courantes en erreurs terminantes, verifiees sur la machine :
+#
+#   $null.Propriete                -> leve "property cannot be found"
+#   $objet.AttributAbsent          -> leve, meme via $objet.$nomVariable
+#   @().Propriete                  -> leve sur un TABLEAU VIDE
+#
+# Le troisieme est le plus traitre : il se declenche uniquement quand la
+# requete ne rend rien, c'est-a-dire precisement dans le cas nominal d'un
+# domaine durci. Un verificateur ecrit sans ces precautions planterait sur
+# l'etat qu'il est cense valider, et passerait sur l'etat vulnerable.
+#
+# Les cmdlets Active Directory aggravent la situation : elles n'ajoutent un
+# attribut a l'objet rendu que s'il porte une valeur, meme lorsqu'il a ete
+# demande explicitement par -Properties. Lire msDS-SupportedEncryptionTypes
+# sur un compte qui ne l'a jamais recu leve donc une exception.
+# ---------------------------------------------------------------------------
+
+function Get-LabProperty {
+    <#
+    .SYNOPSIS
+        Lit une propriete sans jamais lever, quelle que soit son absence.
+
+    .EXAMPLE
+        $enc = Get-LabProperty $user 'msDS-SupportedEncryptionTypes' -Default 0
+    #>
+    param(
+        $Object,
+        [Parameter(Mandatory)][string]$Name,
+        $Default = $null
+    )
+
+    if ($null -eq $Object) { return $Default }
+
+    $prop = $Object.PSObject.Properties[$Name]
+    if (-not $prop)             { return $Default }
+    if ($null -eq $prop.Value)  { return $Default }
+
+    return $prop.Value
+}
+
+function Get-LabValues {
+    <#
+    .SYNOPSIS
+        Extrait une propriete de chaque element d'une collection, meme vide.
+
+    .DESCRIPTION
+        Remplace $collection.Propriete, qui leve sur un tableau vide sous le
+        mode strict. Rend toujours un tableau, eventuellement vide.
+
+    .EXAMPLE
+        (Get-LabValues $ordinateurs 'Name') -join ', '
+    #>
+    param(
+        $Collection,
+        [Parameter(Mandatory)][string]$Name
+    )
+
+    if ($null -eq $Collection) { return @() }
+
+    return @(@($Collection) | ForEach-Object { Get-LabProperty $_ $Name })
+}
+
+# ---------------------------------------------------------------------------
 # GUID des droits etendus et des attributs, definis par Microsoft.
 # Identiques a ceux de 02-vulnerable\03-acl-dangereuses.ps1.
 # ---------------------------------------------------------------------------

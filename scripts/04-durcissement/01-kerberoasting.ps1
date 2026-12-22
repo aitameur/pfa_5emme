@@ -88,7 +88,9 @@ $avecSpn = @(Get-ADUser -LDAPFilter '(servicePrincipalName=*)' `
                 -Properties servicePrincipalName, 'msDS-SupportedEncryptionTypes')
 
 foreach ($u in $avecSpn) {
-    $enc = $u.'msDS-SupportedEncryptionTypes'
+    # Get-LabProperty et non $u.'...' : l'attribut est absent de l'objet
+    # rendu quand le compte ne l'a jamais recu, ce qui leve sous le mode strict.
+    $enc = Get-LabProperty $u 'msDS-SupportedEncryptionTypes' -Default 0
     if ($enc -ne 24) {
         Set-ADUser -Identity $u.SamAccountName -Replace @{ 'msDS-SupportedEncryptionTypes' = 24 }
         Write-LabLog "$($u.SamAccountName) : chiffrement $enc -> 24 (AES)" -Level FIX

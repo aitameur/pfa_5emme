@@ -50,7 +50,8 @@ $sansPreauth = @(Get-ADUser -LDAPFilter $filtre -Properties userAccountControl, 
 if ($sansPreauth.Count -eq 0) {
     Write-LabLog 'Aucun compte sans pre-authentification. Rien a corriger.' -Level SKIP
 } else {
-    Write-LabLog "$($sansPreauth.Count) compte(s) concerne(s) : $(($sansPreauth.SamAccountName) -join ', ')" -Level WARN
+    $noms = (Get-LabValues $sansPreauth 'SamAccountName') -join ', '
+    Write-LabLog "$($sansPreauth.Count) compte(s) concerne(s) : $noms" -Level WARN
 }
 
 foreach ($u in $sansPreauth) {
