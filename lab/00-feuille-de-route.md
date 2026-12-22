@@ -17,7 +17,7 @@ et les six scénarios de vulnérabilité sont appliqués.
 | Phase 0 — infrastructure | ✅ sauf AMI des 4 instances (seul DC01 en a une) |
 | Phase 1 — annuaire sain | ✅ complet, figé dans `ami-065c0790ef6a772e7` |
 | Phase 2 — vulnérabilités | ✅ les 6 scénarios appliqués le 2026-12-22 à 13:14 UTC, figés dans `ami-0776ebb2558d996a3` |
-| Phase 3 — attaques | 🟡 **4 tâches sur 9** — reconnaissance, énumération, AS-REP, Kerberoasting |
+| Phase 3 — attaques | 🟡 **5 sur 9** + 3.9 entamée — **domaine compromis par deux chemins indépendants, condensat `krbtgt` obtenu le 2026-12-22 à 18:03 et 18:20 UTC** |
 | Phases 4 à 6 | ⬜ |
 
 **Chapitre 1 des preuves : 16 pièces sur 17.** Il manque `05-terraform-apply.txt`.
@@ -130,10 +130,10 @@ Chaque attaque produit : la commande exacte, la sortie brute non retouchée, l'h
 | 3.3 | Collecte BloodHound et analyse des chemins | moi + toi | ☐ |
 | 3.4 | Kerberoasting puis cassage hashcat | moi + toi | ☑ 3/4 — `svc_sql:Password1`, `svc_web:Sunshine1`, `svc_backup:Pfa2026!` |
 | 3.5 | AS-REP Roasting puis cassage | moi + toi | ☑ 2/3 cassés — `l.fontaine:Football1`, `y.breton:Welcome1` |
-| 3.6 | Exploitation de la chaîne d'ACL jusqu'à DCSync | moi + toi | ☐ |
+| 3.6 | Exploitation de la chaîne d'ACL jusqu'à DCSync | moi + toi | ☑ **les deux chemins** — A (délégation `svc_web` → S4U2Proxy) et B (4 sauts d'ACL depuis `l.fontaine`) aboutissent au même condensat `krbtgt` |
 | 3.7 | Mouvement latéral WS01 → WS02 (Impacket, pas de C2) | moi + toi | ☐ |
 | 3.8 | Dump LSASS et récupération d'identifiants privilégiés | moi + toi | ☐ |
-| 3.9 | Compromission du domaine : DCSync, puis Golden Ticket en démonstration | moi + toi | ☐ |
+| 3.9 | Compromission du domaine : DCSync, puis Golden Ticket en démonstration | moi + toi | 🟡 **DCSync ☑** — `krbtgt` NT `97abbed5707a0d87013cf68c7f616999` + clés AES ; Golden Ticket à démontrer |
 
 **Livrable :** les traces et preuves du livrable 2, et la matière de la démo vidéo.
 
