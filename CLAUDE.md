@@ -41,6 +41,14 @@ the identifiers, which change rarely.
 applied. The VMware topology above remains the reference design and the report's primary
 narrative; it has not been built.
 
+**The running directory is no longer pristine `20-vulnerable`.** The phase-3 attack
+session of 2026-12-22 (18:13–18:25 UTC) wrote to it: `l.fontaine` was added to
+`GG_Helpdesk` *and* to `GG_IT_Admins`, `t.dubois`'s password was reset to
+`Pfa-Lab-Dubois-2026!` (the original is lost), and two ACEs were added to
+`GG_IT_Admins`. **Before the phase-4 / `30-corrige` comparison, relaunch from
+`ami-0776ebb2558d996a3`** — on AWS that means terminating and launching a new instance
+with `--private-ip-address 10.10.10.10`, not a snapshot revert. `lab/06-etats-du-lab.md`.
+
 | | |
 |---|---|
 | Account / region | `846367171758` · `us-east-1` (Learner Lab, 4-hour sessions) |
@@ -98,6 +106,23 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   pipx. If pipx reports the package installed but `/usr/local/bin` has no scripts, the
   app-exposure step was skipped: rerun with
   `sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --force impacket`.
+- **KALI01 is an Ubuntu 24.04, not a Kali.** It preinstalls no offensive tooling: every
+  tool present was installed by the `user-data` script or by hand. Adding one means
+  `sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install <pkg>` — without
+  those two variables pipx installs under `/root/.local/` and the binary is invisible
+  from the `ubuntu` shell. `bloodyAD` was added this way on 2026-12-22.
+- **`netexec -k --use-kcache` fails where Impacket succeeds.** Against DC01 with a valid
+  forged TGT it returned `STATUS_MORE_PROCESSING_REQUIRED`, while
+  `secretsdump.py -k -no-pass` worked with the same ccache. Never conclude an attack
+  failed on a single tool's error — confirm with a second tool speaking the same protocol.
+- **`session-manager-plugin.exe` is installed but not on `PATH`.** It lives at
+  `C:\Program Files\Amazon\SessionManagerPlugin\bin\`. `aws ssm start-session` then fails
+  with *SessionManagerPlugin is not found*, which reads like a missing install.
+- **`t.dubois` is already a member of `GG_IT_Admins`** (`scripts/01-build-ad.ps1` l. 153),
+  so the `WriteDacl` hop that `02-vulnerable/03-acl-dangereuses.ps1` grants him on that
+  same group adds no privilege: step 3 of the designed 4-hop chain is redundant. Documented
+  as an audit finding in `evidence/06-acl/notes.md`; **unresolved** whether to fix the build
+  script (which would force a directory rebuild and a new AMI).
 - **The Windows AMI data sources use `most_recent = true`.** Amazon republishes those
   images monthly, and an AMI cannot change in place — so the next `terraform apply` after
   a republish would have **destroyed and recreated DC01**, directory and all. The four
