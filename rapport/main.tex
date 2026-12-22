@@ -228,6 +228,45 @@
 \newcommand{\dom}{\texttt{pfa.local}}
 \newcommand{\cmd}[1]{\texttt{\small #1}}
 
+% ── Figures de preuve ───────────────────────────────────────────────
+% Toutes les captures du rapport passent par ces deux macros, pour que
+% le cadre, la légende et l'espacement restent identiques d'un bout à
+% l'autre du document.
+%
+%   \preuve{dossier/fichier.png}{Légende}{fig:etiquette}
+%   \preuvel{...}{...}{...}{0.7}   % largeur imposée
+%
+% Le chemin est relatif à evidence/, déclaré dans \graphicspath.
+% Le cadre gris mat reprend la couleur des blocs de trace : visuellement,
+% une capture et une sortie de commande appartiennent au même registre.
+
+\captionsetup[figure]{
+  font=small,
+  labelfont={bf,color=bluedark},
+  textfont=it,
+  justification=centering,
+  skip=6pt
+}
+
+% La contrainte de hauteur est le paramètre qui compte réellement : une
+% capture d'interface graphique en 16:9 occupe, à pleine largeur, plus du
+% tiers d'une page. Le plafond à 0,32\textheight ramène les captures hautes
+% au format d'une illustration, sans toucher aux sorties de terminal, qui
+% sont larges et basses et restent donc limitées par la largeur.
+\newcommand{\preuvel}[4]{%
+  \begin{figure}[H]
+    \centering
+    \setlength{\fboxsep}{0pt}%
+    \setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{codeframe}{white}{%
+      \includegraphics[width=#4\linewidth, height=0.32\textheight, keepaspectratio]{#1}}
+    \caption{#2}
+    \label{#3}
+  \end{figure}%
+}
+
+\newcommand{\preuve}[3]{\preuvel{#1}{#2}{#3}{0.86}}
+
 % ════════════════════════════════════════════════════════════════════
 \begin{document}
 

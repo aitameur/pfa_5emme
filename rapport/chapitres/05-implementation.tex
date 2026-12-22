@@ -76,17 +76,99 @@ seulement s'il est demandé explicitement.
 
 \begin{alertbox}[Enseignement transposable]
 Un sélecteur « version la plus récente » est acceptable sur une ressource sans
-état. Sur une ressource qui porte des données --- un contrôleur de domaine, une
-base --- c'est une bombe à retardement, parce que le déclencheur est externe et
+état. Sur une ressource qui porte des données -- un contrôleur de domaine, une
+base -- c'est une bombe à retardement, parce que le déclencheur est externe et
 imprévisible.
 \end{alertbox}
 
 \section{Automatisation du déploiement}
 
-% TODO : insérer la figure de la chaîne de déploiement.
-\textit{Schéma de la chaîne de déploiement à insérer.}
-
 Le déploiement complet, depuis une infrastructure vide jusqu'à l'état
 \texttt{20-vulnerable}, est entièrement scripté : approvisionnement de
 l'infrastructure, promotion du contrôleur, jonction des postes, construction
 de l'annuaire, puis application des six scénarios.
+
+\preuve{01-architecture/architecture-aws.png}{Architecture déployée : un
+sous-réseau privé unique, quatre instances, aucune adresse publique hormis
+celle de la machine d'attaque}{fig:archi-aws}
+
+\section{Preuves du déploiement}
+
+Cette section rassemble les captures qui attestent que chaque étape a bien
+produit l'état attendu. Elles sont reproduites telles qu'obtenues : seules
+l'adresse publique personnelle de l'étudiant et l'identifiant du compte
+cloud sont masqués. Les adresses privées, les noms de machines et les
+identifiants du domaine de laboratoire restent lisibles -- les masquer
+priverait les captures de toute valeur probante.
+
+\subsection{Infrastructure}
+
+\preuve{01-architecture/01-instances-ec2.png}{Les quatre instances en
+fonctionnement, avec leurs adresses privées fixes conformes au plan
+d'adressage}{fig:instances}
+
+\preuve{01-architecture/02-dhcp-option-set.png}{Jeu d'options DHCP : le
+contrôleur de domaine est déclaré comme unique serveur de noms du
+sous-réseau}{fig:dhcp}
+
+\begin{infobox}[Pourquoi un seul serveur de noms]
+Déclarer un résolveur public en secondaire est l'erreur qui tue un
+laboratoire Active Directory. Dès que Windows bascule dessus, la résolution
+de \texttt{\_ldap.\_tcp.dc.\_msdcs.pfa.local} échoue et la jonction au
+domaine, puis toute l'énumération Kerberos, s'arrêtent sur un message
+d'erreur trompeur qui ne mentionne jamais le DNS.
+\end{infobox}
+
+\preuve{01-architecture/03-vpc-resource-map.png}{Carte des ressources
+réseau : un seul sous-réseau, une seule table de routage}{fig:vpc}
+
+\preuve{01-architecture/04-security-group-kali-admin.png}{Groupe de sécurité
+de la machine d'attaque : une seule adresse source autorisée en entrée}{fig:sg}
+
+\subsection{Contrôleur de domaine}
+
+\preuve{01-architecture/07-server-manager-dc01.png}{Gestionnaire de serveur
+après promotion : les rôles AD~DS et DNS sont installés et sains}{fig:srvmgr}
+
+\preuve{01-architecture/08-dns-srv-msdcs.png}{Enregistrements de service dans
+la zone \texttt{\_msdcs} : c'est par eux que tout client localise un
+contrôleur de domaine}{fig:dns-srv}
+
+\subsection{Postes de travail}
+
+\preuve{01-architecture/09-ws01-membre-domaine.png}{WS01 membre du domaine
+\dom}{fig:ws01-membre}
+
+\preuve{01-architecture/10-postes-dans-lannuaire.png}{Les deux postes et le
+contrôleur, vus depuis l'annuaire}{fig:postes-annuaire}
+
+\preuve{01-architecture/11-gpo-pare-feu.png}{Stratégie de groupe ouvrant les
+ports d'administration sur les membres}{fig:gpo-pare-feu}
+
+\begin{infobox}[Une ouverture de pare-feu qui n'est pas une vulnérabilité]
+Un serveur membre ferme par défaut les ports 135, 139 et 445, ce qui bloque
+silencieusement tout outil de mouvement latéral. Cette stratégie les ouvre
+pour rétablir le comportement d'un poste de travail d'entreprise ordinaire.
+Elle fait partie de la \emph{référence saine}, pas des six scénarios
+vulnérables : sans elle, les attaques échoueraient pour une raison qui n'a
+rien à voir avec les défauts étudiés, et la démonstration perdrait son sens.
+\end{infobox}
+
+\subsection{Annuaire}
+
+\preuve{01-architecture/12-ou-arborescence.png}{Arborescence des unités
+d'organisation, construite par \texttt{01-build-ad.ps1}}{fig:ou}
+
+\preuve{01-architecture/13-utilisateurs-commercial.png}{Comptes d'un
+département, avec titre et service renseignés -- un annuaire crédible, pas
+une liste de comptes de test}{fig:users-commercial}
+
+\preuve{01-architecture/14-groupes-liste.png}{Groupes de sécurité du
+domaine}{fig:groupes}
+
+\preuve{01-architecture/15-imbrication-groupes.png}{Imbrication des groupes :
+c'est elle qui crée les chemins d'élévation indirects que BloodHound saura
+révéler}{fig:imbrication}
+
+\preuve{01-architecture/16-comptes-service.png}{Les quatre comptes de service,
+dont trois porteront un mot de passe faible au scénario~2.1}{fig:comptes-svc}

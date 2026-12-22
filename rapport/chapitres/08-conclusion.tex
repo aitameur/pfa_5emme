@@ -16,7 +16,7 @@ persistance durable et un mouvement latéral vers un poste de travail.
 Aucune faille logicielle n'a été exploitée. Aucun exploit mémoire, aucun code
 malveillant déposé, aucun contournement de défense. Uniquement des fonctions
 documentées de Kerberos et d'Active Directory, utilisées exactement comme
-elles ont été conçues --- sur une configuration qui les autorisait à tort.
+elles ont été conçues -- sur une configuration qui les autorisait à tort.
 \end{successbox}
 
 \section*{Les trois enseignements}
@@ -50,7 +50,7 @@ concret d'un audit mené trop vite.
 Deux comptes de service ont survécu au dictionnaire générique pour des raisons
 opposées : l'un avait un secret réellement aléatoire, l'autre un secret faible
 mais absent du dictionnaire employé. Un dictionnaire générique mesure la
-\emph{popularité} d'un mot de passe, pas son entropie --- et un vocabulaire
+\emph{popularité} d'un mot de passe, pas son entropie -- et un vocabulaire
 ciblé, construit à partir d'informations publiques obtenues sans aucun
 identifiant, a cassé le second avec un espace de recherche neuf fois plus
 petit.
@@ -63,13 +63,13 @@ Trois limites sont à énoncer clairement.
   \item \textbf{Le laboratoire reste un laboratoire.} Un domaine de production
         compte des milliers d'objets, des applications tierces et un
         historique de plusieurs années. La densité de chemins d'attaque y est
-        supérieure, pas inférieure --- mais le bruit de fond l'est aussi.
+        supérieure, pas inférieure -- mais le bruit de fond l'est aussi.
   \item \textbf{La détection n'a pas été éprouvée en conditions réelles.} Les
         corrélations proposées sont fondées sur les événements effectivement
         générés, mais aucune solution de supervision n'a été déployée pour
         mesurer leur taux de faux positifs.
   \item \textbf{Un défaut de conception du laboratoire a été trouvé en cours
-        d'exécution} --- un saut de la chaîne d'ACL était redondant. Il est
+        d'exécution} -- un saut de la chaîne d'ACL était redondant. Il est
         documenté plutôt que masqué, car il illustre précisément ce que
         l'outillage apporte à l'audit : il révèle des raccourcis que le modèle
         théorique ignore.
@@ -86,15 +86,3 @@ Trois limites sont à énoncer clairement.
   \item Déployer une \textbf{supervision} et mesurer effectivement le taux de
         détection des corrélations proposées.
 \end{itemize}
-
-\section*{Bilan personnel}
-
-Le choix méthodologique le plus structurant de ce projet a été de mener les
-attaques \textbf{à la main, commande par commande}, plutôt que d'exécuter un
-script d'enchaînement. Ce choix a coûté du temps.
-
-Il a aussi produit la matière la plus solide du rapport : la compréhension de
-chaque étape, la capacité à diagnostiquer trois échecs successifs jusqu'à leur
-cause racine unique, et la découverte d'un défaut de conception que le modèle
-théorique ne laissait pas voir. Un script qui enchaîne tout aurait rendu le
-même résultat final, sans aucun de ces apprentissages.

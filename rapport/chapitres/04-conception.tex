@@ -26,11 +26,11 @@ sujet.
 \toprule
 \textbf{Machine} & \textbf{Système} & \textbf{vCPU} & \textbf{RAM} & \textbf{Adresse} \\
 \midrule
-DC01   & Windows Server 2022 --- AD DS + DNS & 2 & 3 Go & \texttt{10.10.10.10} \\
+DC01   & Windows Server 2022 -- AD DS + DNS & 2 & 3 Go & \texttt{10.10.10.10} \\
 WS01   & Windows 10 Entreprise, membre       & 2 & 3 Go & \texttt{10.10.10.20} \\
 WS02   & Clone lié de WS01, membre           & 2 & 2 Go & \texttt{10.10.10.21} \\
 KALI01 & Distribution d'audit, non jointe    & 2 & 4 Go & \texttt{10.10.10.100} \\
-Hôte   & Hyperviseur uniquement              & --- & --- & \texttt{10.10.10.1} \\
+Hôte   & Hyperviseur uniquement              & -- & -- & \texttt{10.10.10.1} \\
 \bottomrule
 \end{tabular}
 \caption{Topologie de référence du laboratoire}
@@ -73,7 +73,7 @@ L'inopérance des attaques de diffusion sur le cloud n'est pas un défaut du
 laboratoire : c'est un \textbf{résultat}. Elle illustre qu'un changement
 d'infrastructure modifie la surface d'attaque sans rien changer à la
 configuration de l'annuaire. Une attaque qui n'a besoin que de DNS et de SMB
---- l'abus des zones DNS intégrées --- reste quant à elle praticable.
+-- l'abus des zones DNS intégrées -- reste quant à elle praticable.
 \end{infobox}
 
 \section{Structure de l'annuaire}
@@ -84,7 +84,7 @@ humaines, Informatique), 4 comptes de service et 3 comptes intégrés.
 
 La hiérarchie de groupes reproduit un modèle courant : des groupes globaux
 métier, imbriqués dans des groupes de ressources. Cette imbrication est
-volontaire --- elle rend les chemins d'élévation moins lisibles qu'une
+volontaire -- elle rend les chemins d'élévation moins lisibles qu'une
 affectation directe, ce qui est précisément le cas en entreprise.
 
 \section{Les six scénarios de vulnérabilité}

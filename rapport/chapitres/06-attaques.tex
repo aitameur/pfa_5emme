@@ -7,7 +7,7 @@ contre le domaine \dom{} dans l'état \texttt{20-vulnerable}. Chaque commande a
 \begin{infobox}[Point de départ assumé]
 L'attaquant dispose d'un \textbf{accès réseau au segment} et de rien d'autre :
 aucun identifiant, aucun compte, aucune information sur l'annuaire. Cette
-contrainte est ce qui donne sa valeur à la démonstration --- une campagne qui
+contrainte est ce qui donne sa valeur à la démonstration -- une campagne qui
 démarre avec un compte fourni ne prouve pas grand chose.
 \end{infobox}
 
@@ -19,9 +19,20 @@ La première question est de localiser le contrôleur. Kerberos impose la
 publication d'enregistrements de service dans le DNS : interroger
 \texttt{\_kerberos.\_tcp} suffit à le désigner.
 
-L'empreinte des services confirme ensuite le rôle de la machine --- un
+\preuve{02-reconnaissance/A1-verification-dc-et-srv-kerberos.png}{Le
+contrôleur se désigne lui-même : l'enregistrement de service Kerberos pointe
+sur \texttt{10.10.10.10}}{fig:a1-srv}
+
+L'empreinte des services confirme ensuite le rôle de la machine -- un
 contrôleur de domaine expose une combinaison caractéristique : DNS, Kerberos,
 LDAP, SMB, catalogue global.
+
+\preuve{02-reconnaissance/A2-nmap-dc01.png}{Empreinte du contrôleur de
+domaine : la combinaison 88 / 389 / 636 / 3268 ne laisse aucun doute sur le
+rôle}{fig:a2-nmap-dc}
+
+\preuve{02-reconnaissance/A2-nmap-postes-ws01-ws02.png}{Empreinte des deux
+postes membres}{fig:a2-nmap-ws}
 
 \begin{table}[H]
 \centering
@@ -45,7 +56,7 @@ chercher.
 
 \textbf{La signature SMB n'est pas exigée sur les postes membres}, alors
 qu'elle l'est sur le contrôleur. C'est la condition d'un relais
-d'authentification --- information conservée pour la phase de mouvement
+d'authentification -- information conservée pour la phase de mouvement
 latéral.
 
 \textbf{La dérive d'horloge est nulle} entre la machine d'attaque et les trois
@@ -59,9 +70,16 @@ Le nœud racine de l'annuaire LDAP est lisible \textbf{sans aucune
 authentification}. C'est le comportement normal de LDAP, et il livre déjà le
 nom du domaine, son niveau fonctionnel et ses contextes de nommage.
 
-L'énumération anonyme des objets, en revanche, est refusée --- le domaine
+\preuve{02-reconnaissance/A4-ldap-enumeration-anonyme.png}{Interrogation LDAP
+sans aucun identifiant : le contexte de nommage \texttt{DC=pfa,DC=local} est
+livré d'emblée}{fig:a4-ldap-anon}
+
+L'énumération anonyme des objets, en revanche, est refusée -- le domaine
 n'est pas configuré en mode de compatibilité ancienne. Ce refus est un
 \emph{bon} résultat de configuration, et il est consigné comme tel.
+
+\preuve{02-reconnaissance/A5-smb-session-nulle.png}{La session nulle SMB est
+également refusée : deux portes fermées, consignées comme telles}{fig:a5-smb-null}
 
 \begin{infobox}[Pourquoi ce détail comptera]
 Le nom de domaine, obtenu ici sans le moindre identifiant, servira plus tard à
@@ -79,6 +97,45 @@ sans risque de verrouillage.
 Sur une liste de trente noms construite à partir de conventions de nommage
 usuelles, \textbf{vingt-quatre comptes ont été confirmés}.
 
+\preuve{05-asrep/A6-kerbrute-enumeration.png}{Validation de noms par les
+messages d'erreur Kerberos : aucune tentative d'authentification, donc aucun
+risque de verrouillage}{fig:a6-kerbrute}
+
+\subsection{Reconnaissance authentifiée}
+
+Les requêtes qui suivent ont été exécutées \emph{après} l'obtention du premier
+compte, décrite à la section suivante. Elles sont regroupées ici parce
+qu'elles appartiennent à la reconnaissance : elles ne modifient rien, elles
+dressent l'inventaire des défauts à exploiter. L'ordre du rapport est
+thématique ; l'ordre chronologique réel figure dans les horodatages des
+preuves.
+
+\preuve{02-reconnaissance/B2-liste-utilisateurs-31.png}{Les trente-et-un
+comptes du domaine, obtenus avec un compte sans aucun privilège}{fig:b2-users}
+
+\preuve{02-reconnaissance/B5-ldap-comptes-avec-spn.png}{Les quatre comptes
+porteurs d'un nom principal de service : ce sont les cibles du
+Kerberoasting}{fig:b5-spn}
+
+\preuve{02-reconnaissance/B6-ldap-sans-preauth.png}{Les trois comptes dont la
+pré-authentification Kerberos est désactivée}{fig:b6-preauth}
+
+\preuve{02-reconnaissance/B7-ldap-delegations.png}{Les délégations
+configurées dans le domaine : WS01 en délégation non contrainte,
+\texttt{svc\_web} en délégation contrainte avec transition de
+protocole}{fig:b7-deleg}
+
+\preuve{02-reconnaissance/B8-politique-mots-de-passe.png}{Politique de mots
+de passe du domaine : sept caractères minimum, aucune expiration, aucun
+verrouillage}{fig:b8-politique}
+
+\begin{alertbox}[Un seuil de verrouillage à zéro]
+Le seuil de verrouillage vaut zéro : \textbf{aucun compte ne se verrouille
+jamais}, quel que soit le nombre d'échecs. C'est l'autorisation implicite de
+mener une attaque par essais successifs sans limite de durée. Ce paramètre, à
+lui seul, change la nature du risque porté par un mot de passe faible.
+\end{alertbox}
+
 \section{AS-REP Roasting : la première prise}
 
 \subsection{Principe}
@@ -95,9 +152,16 @@ identifiant}. C'est donc par elle que la campagne devait commencer.
 
 Sur les trente noms soumis, le contrôleur a livré \textbf{trois réponses
 chiffrées}. Les vingt-et-un autres comptes valides ont été refusés avec la
-mention explicite que la pré-authentification est requise --- ce refus
+mention explicite que la pré-authentification est requise -- ce refus
 constitue en lui-même la preuve que l'attribut n'est positionné que sur trois
 comptes.
+
+\preuve{05-asrep/01-getnpusers-1.png}{Trois réponses AS-REP livrées sans
+authentification ; les autres comptes sont refusés avec la mention explicite
+que la pré-authentification est requise}{fig:asrep-getnpusers}
+
+\preuve{05-asrep/02-hashcat-4-resultat-2-sur-3.png}{Cassage hors ligne :
+deux condensats sur trois retrouvés}{fig:asrep-hashcat}
 
 \begin{table}[H]
 \centering
@@ -108,7 +172,7 @@ comptes.
 \midrule
 \texttt{l.fontaine}   & \texttt{Football1} & cassé \\
 \texttt{y.breton}     & \texttt{Welcome1}  & cassé \\
-\texttt{o.chevalier}  & ---                & a résisté \\
+\texttt{o.chevalier}  & --                & a résisté \\
 \bottomrule
 \end{tabular}
 \caption{Résultats de l'AS-REP Roasting}
@@ -117,11 +181,14 @@ comptes.
 Le cassage hors ligne a atteint \textbf{30,5 millions d'essais par seconde} et
 a épuisé un dictionnaire de 14~millions d'entrées en une seconde et demie de
 calcul utile. L'opération se déroule intégralement sur le matériel de
-l'attaquant, sans aucun contact avec le domaine --- c'est ce qui rend ces
+l'attaquant, sans aucun contact avec le domaine -- c'est ce qui rend ces
 attaques indétectables une fois la réponse obtenue.
 
+\preuve{05-asrep/03-verif-acces-fontaine.png}{Vérification : le mot de passe
+retrouvé ouvre bien une session authentifiée sur le domaine}{fig:asrep-verif}
+
 \begin{successbox}[Pied dans la porte]
-Le compte \texttt{l.fontaine} --- une alternante, sans aucun privilège --- est
+Le compte \texttt{l.fontaine} -- une alternante, sans aucun privilège -- est
 désormais contrôlé. Toute la suite de la campagne en découle.
 \end{successbox}
 
@@ -132,10 +199,21 @@ désormais contrôlé. Toute la suite de la campagne en découle.
 Tout utilisateur authentifié peut demander un ticket de service pour
 n'importe quel nom principal de service. Ce n'est pas un défaut : c'est le
 fondement de Kerberos. Le ticket rendu est chiffré avec la clé du compte qui
-porte le SPN --- et la reconnaissance avait relevé que les quatre comptes de
+porte le SPN -- et la reconnaissance avait relevé que les quatre comptes de
 service imposent RC4.
 
+\preuve{04-kerberoasting/01-getuserspns-liste.png}{Les quatre comptes de
+service et leurs noms principaux, énumérés avec un compte ordinaire}{fig:kerb-liste}
+
+\preuve{04-kerberoasting/02-tickets-hash-1.png}{Les tickets de service
+rendus par le contrôleur, prêts pour un cassage hors ligne. Le marqueur
+\texttt{\$krb5tgs\$23\$} indique RC4 : la clé est le condensat NT du
+compte}{fig:kerb-hash}
+
 \subsection{Résultats et analyse des résistances}
+
+\preuve{04-kerberoasting/03-hashcat-4-resultat-2-sur-4.png}{Dictionnaire
+générique : deux comptes sur quatre seulement}{fig:kerb-hashcat1}
 
 \begin{table}[H]
 \centering
@@ -147,7 +225,7 @@ service imposent RC4.
 \texttt{svc\_sql}    & \texttt{Password1} & dictionnaire générique \\
 \texttt{svc\_web}    & \texttt{Sunshine1} & dictionnaire générique \\
 \texttt{svc\_backup} & \texttt{Pfa2026!}  & \textbf{attaque hybride ciblée} \\
-\texttt{svc\_share}  & ---                & résiste aux deux \\
+\texttt{svc\_share}  & --                & résiste aux deux \\
 \bottomrule
 \end{tabular}
 \caption{Résultats du Kerberoasting}
@@ -174,15 +252,26 @@ Le vocabulaire de l'attaque a été construit à partir de ce que la
 reconnaissance avait livré \emph{sans aucun identifiant} : le nom du domaine,
 lisible dans le nœud racine anonyme.
 
+\preuve{04-kerberoasting/04-hashcat-hybride-1-commande.png}{Attaque hybride :
+un vocabulaire de cinq mots construit sur le nom du domaine, suffixé par un
+masque}{fig:kerb-hybride-cmd}
+
 Cinq variantes de ce nom, suffixées par quatre chiffres et un caractère
-spécial, produisent \textbf{1\,650\,000 candidats} --- près de neuf fois moins
+spécial, produisent \textbf{1\,650\,000 candidats} -- près de neuf fois moins
 que le dictionnaire générique. Le mot de passe est tombé.
+
+\preuve{04-kerberoasting/04-hashcat-hybride-4-resultat-3-sur-4.png}{Trois
+comptes sur quatre. L'espace de recherche était neuf fois plus petit que
+celui du dictionnaire générique qui avait échoué}{fig:kerb-hybride-res}
+
+\preuve{04-kerberoasting/05-hashcat-show-3-mots-de-passe.png}{Les trois mots
+de passe retrouvés, en clair}{fig:kerb-show}
 
 \begin{successbox}[« A résisté » ne veut pas dire « est robuste »]
 Un dictionnaire générique mesure la \emph{popularité} d'un mot de passe, pas
 son entropie. Contre une cible nommée, l'attaquant construit son vocabulaire à
 partir de ce que la reconnaissance lui a appris. Un espace de recherche neuf
-fois plus petit réussit là où le grand échoue --- parce qu'il est ciblé, pas
+fois plus petit réussit là où le grand échoue -- parce qu'il est ciblé, pas
 parce qu'il est gros.
 \end{successbox}
 
@@ -222,6 +311,13 @@ La chaîne se déroule sans aucune erreur : obtention d'un ticket pour
 \texttt{svc\_web}, puis demande d'un ticket d'annuaire \textbf{au nom de
 l'administrateur du domaine}.
 
+\preuve{06-acl/01-getTGT-svc-web.png}{Premier temps : un ticket d'octroi de
+tickets pour \texttt{svc\_web}, obtenu avec le mot de passe cassé}{fig:deleg-tgt}
+
+\preuve{06-acl/02-getST-s4u2proxy-administrator.png}{Second temps : le
+contrôleur délivre un ticket d'annuaire au nom de l'administrateur du
+domaine, sans que celui-ci se soit jamais authentifié}{fig:deleg-s4u}
+
 \begin{alertbox}[Ce qui fait la preuve, c'est l'absence d'erreur]
 Un domaine correctement configuré répondrait par un refus explicite à la
 seconde requête. Ici le contrôleur délivre le ticket : il considère que
@@ -231,8 +327,12 @@ seconde requête. Ici le contrôleur délivre le ticket : il considère que
 \subsection{Réplication des secrets}
 
 Le ticket obtenu est présenté au service d'annuaire. Aucun mot de passe n'est
-fourni --- le seul ticket suffit. Le contrôleur répond en répliquant les
+fourni -- le seul ticket suffit. Le contrôleur répond en répliquant les
 secrets demandés, dont le condensat du compte \texttt{krbtgt}.
+
+\preuve{06-acl/03-dcsync-krbtgt.png}{Réplication du compte \texttt{krbtgt}.
+C'est la clé de voûte du domaine : qui la détient peut forger un ticket pour
+n'importe quel utilisateur, y compris inexistant}{fig:dcsync-krbtgt}
 
 Du point de vue du contrôleur, la requête est \textbf{indiscernable d'une
 réplication légitime} entre contrôleurs de domaine. Ni dépassement de tampon,
@@ -246,8 +346,11 @@ subtilité de protocole : uniquement des droits accordés à tort.
 \subsection{Reconnaissance des droits}
 
 Avant d'abuser d'un droit, il faut prouver qu'il existe. L'énumération des
-objets inscriptibles par \texttt{l.fontaine} --- le compte obtenu en AS-REP ---
+objets inscriptibles par \texttt{l.fontaine} -- le compte obtenu en AS-REP --
 rend sept objets.
+
+\preuve{06-acl/11-bloodyad-writable-synthese.png}{Les objets sur lesquels le
+compte initial dispose d'un droit d'écriture}{fig:acl-writable}
 
 \begin{table}[H]
 \centering
@@ -258,7 +361,7 @@ rend sept objets.
 \midrule
 Son propre objet & Défaut Active Directory, sans impact \\
 Le groupe des utilisateurs authentifiés & Défaut, sans impact \\
-Le groupe de support & \textbf{Contrôle total --- premier saut} \\
+Le groupe de support & \textbf{Contrôle total -- premier saut} \\
 Un compte utilisateur tiers & \textbf{Écriture totale} \\
 Le second poste de travail & \textbf{Écriture de la délégation} \\
 Deux zones DNS intégrées & Défaut, mais réellement exploitable \\
@@ -268,8 +371,8 @@ Deux zones DNS intégrées & Défaut, mais réellement exploitable \\
 \end{table}
 
 \begin{infobox}[Savoir écarter le bruit]
-Les dizaines d'attributs inscriptibles sur son propre objet --- numéro de
-téléphone, code postal, photo --- \textbf{ne sont pas des vulnérabilités}. Ce
+Les dizaines d'attributs inscriptibles sur son propre objet -- numéro de
+téléphone, code postal, photo -- \textbf{ne sont pas des vulnérabilités}. Ce
 sont les jeux de propriétés qu'Active Directory accorde à tout utilisateur sur
 sa fiche d'annuaire depuis Windows 2000. Les présenter comme des découvertes
 décrédibiliserait l'ensemble de l'audit.
@@ -301,7 +404,13 @@ l'absence de signature SMB relevée en reconnaissance.
 \paragraph{Saut 1.} Le contrôle total sur un groupe \textbf{équivaut à
 l'appartenance} : rien n'empêche le titulaire du droit de s'inscrire lui-même.
 Après l'opération, l'intruse figure dans la liste des membres à côté des deux
-titulaires légitimes --- rien ne l'en distingue.
+titulaires légitimes -- rien ne l'en distingue.
+
+\preuve{06-acl/12-saut1-ajout-helpdesk.png}{Saut 1 : l'attaquante s'ajoute
+elle-même au groupe de support}{fig:saut1}
+
+\preuve{06-acl/13-verif-membres-helpdesk.png}{Vérification : rien ne
+distingue l'intruse des deux membres légitimes}{fig:saut1-verif}
 
 \paragraph{Saut 2.} La réinitialisation forcée n'est pas un « changement de
 mot de passe » : c'est le droit de réinitialiser \textbf{sans connaître
@@ -310,10 +419,21 @@ défaut n'est pas le droit, c'est son \textbf{périmètre} : accordé sur le
 domaine entier au lieu d'une unité d'organisation d'utilisateurs finaux, il
 couvre aussi les comptes d'administration.
 
+\preuve{06-acl/14-saut2-reset-dubois.png}{Saut 2 : réinitialisation du mot de
+passe d'un administrateur réseau, sans connaître l'ancien}{fig:saut2}
+
+\preuve{06-acl/15-verif-auth-dubois.png}{Le compte réinitialisé s'authentifie
+avec le nouveau mot de passe. La capture révèle au passage que le contrôleur
+n'exige \emph{ni} signature LDAP \emph{ni} liaison de canal}{fig:saut2-verif}
+
 \paragraph{Saut 3.} Le droit d'écrire le descripteur de sécurité ne donne
 aucun accès au groupe : il donne le droit de \emph{réécrire la liste de qui y
 a accès}. L'administrateur compromis s'octroie donc lui-même le contrôle total
 en une commande.
+
+\preuve{06-acl/16-saut3-writedacl-et-membre-deja-present.png}{Saut 3 :
+l'écriture du descripteur réussit, mais l'ajout au groupe échoue -- le compte
+en était déjà membre}{fig:saut3}
 
 \begin{alertbox}[Un défaut de conception trouvé par l'exécution]
 L'administrateur réseau visé au saut 2 était \textbf{déjà membre} du groupe
@@ -326,19 +446,26 @@ raccourcis que le modèle théorique ignore, et c'est l'outillage qui les
 révèle.
 
 Le saut a été restauré dans son intérêt démonstratif en accordant le contrôle
-total à un \emph{tiers} --- le compte initial de l'attaquante --- qui s'ajoute
+total à un \emph{tiers} -- le compte initial de l'attaquante -- qui s'ajoute
 ensuite au groupe sous sa propre identité. Cette variante illustre ce qu'un
 attaquant fait réellement d'un tel droit : il \textbf{dissimule un accès
 persistant dans le descripteur de sécurité} d'un groupe privilégié. Si
 l'équipe de sécurité détecte le compte administrateur compromis et réinitialise
-son mot de passe, l'accès survit --- et il n'apparaît dans aucun tableau de
+son mot de passe, l'accès survit -- et il n'apparaît dans aucun tableau de
 bord d'appartenances.
 \end{alertbox}
 
+\preuve{06-acl/17-saut3-backdoor-dacl-et-ajout-fontaine.png}{Saut 3,
+variante : le contrôle total est accordé à un tiers, qui s'ajoute ensuite au
+groupe sous sa propre identité}{fig:saut3bis}
+
 \paragraph{Saut 4.} Le groupe d'administration porte les deux droits de
 réplication sur l'objet domaine. Le compte de l'alternante, avec son
-\emph{propre} mot de passe --- un mot de passe présent dans un dictionnaire
-public de 2009 --- réplique les secrets du domaine.
+\emph{propre} mot de passe -- un mot de passe présent dans un dictionnaire
+public de 2009 -- réplique les secrets du domaine.
+
+\preuve{06-acl/18-saut4-dcsync-fontaine.png}{Saut 4 : le compte sans aucun
+privilège initial réplique le condensat de \texttt{krbtgt}}{fig:saut4}
 
 \subsection{Validation croisée}
 
@@ -350,7 +477,7 @@ délégation.
 Ce n'est pas une redite. Les deux voies sont techniquement sans rapport : la
 première exploite une faiblesse du \textbf{protocole Kerberos}, la seconde une
 faiblesse de \textbf{gestion des droits}. Qu'elles aboutissent au même résultat
-prouve que celui-ci n'est l'artefact d'aucune des deux --- et surtout, que
+prouve que celui-ci n'est l'artefact d'aucune des deux -- et surtout, que
 \textbf{corriger une seule des deux ne protège pas le domaine}.
 \end{successbox}
 
@@ -360,7 +487,7 @@ La clé du compte \texttt{krbtgt} étant connue, il devient possible de forger
 un ticket d'octroi de tickets hors ligne.
 
 La démonstration a été conduite sur un compte \textbf{volontairement
-inexistant}. La séquence de forge est entièrement locale --- aucun échange
+inexistant}. La séquence de forge est entièrement locale -- aucun échange
 réseau. Le contrôleur n'apprend l'existence de ce nom qu'au moment où le
 ticket lui est présenté.
 
@@ -369,6 +496,13 @@ Deux preuves mises côte à côte : l'annuaire ne contient \textbf{aucun objet}
 portant ce nom, et ce même nom \textbf{réplique le condensat du compte
 Administrateur} du domaine.
 \end{successbox}
+
+\preuve{06-acl/20-golden-ticket-forge-et-compte-inexistant.png}{Le ticket est
+forgé hors ligne pour un compte dont l'annuaire confirme, juste en dessous,
+qu'il \emph{n'existe pas}}{fig:golden-forge}
+
+\preuve{06-acl/21-golden-ticket-dcsync-administrator.png}{Ce compte
+inexistant réplique le condensat de l'administrateur du domaine}{fig:golden-dcsync}
 
 Une observation mérite d'être relevée : ce ticket forgé réussit la
 réplication, mais \textbf{échoue} sur les extensions de délégation. Le
@@ -381,9 +515,12 @@ l'annuler.
 
 \subsection{Le point d'appui}
 
-Le quota de création de comptes machine vaut \textbf{dix} --- la valeur par
+Le quota de création de comptes machine vaut \textbf{dix} -- la valeur par
 défaut d'Active Directory. Elle autorise \emph{tout utilisateur authentifié} à
 créer jusqu'à dix objets ordinateur.
+
+\preuve{07-lateral/01-machine-account-quota.png}{Le quota de comptes machine,
+lu depuis l'objet domaine}{fig:maq}
 
 \begin{infobox}[Un défaut par défaut]
 Un compte machine n'est pas un objet anodin : il possède un mot de passe,
@@ -399,9 +536,40 @@ L'attaquante crée un compte machine, l'inscrit dans l'attribut de délégation
 du second poste de travail, puis demande un ticket de partage de fichiers au
 nom de l'administrateur.
 
+\preuve{07-lateral/02-addcomputer-evil.png}{Création d'un compte machine par
+un utilisateur ordinaire : le quota l'autorise}{fig:addcomputer}
+
 La vérification de l'attribut écrit est la pièce la plus démonstrative : la
 reconnaissance avait établi que cet attribut était \textbf{absent}, et l'outil
 le confirme en signalant qu'aucun descripteur n'existait et qu'il en crée un.
+
+\preuve{07-lateral/06-rbcd-write-et-getst-ws02.png}{Écriture de la délégation
+sur le second poste, puis obtention d'un ticket de partage de fichiers au nom
+de l'administrateur}{fig:rbcd-write}
+
+\subsection{Trois échecs avant le succès}
+
+Trois tentatives ont échoué avant celle-ci. Elles sont conservées dans le
+rapport parce qu'un compte rendu qui ne montre que les commandes réussies
+n'apprend rien à personne, et parce que le diagnostic de chacune était la
+partie utile du travail.
+
+\preuve{07-lateral/03-rbcd-impacket-echec-md4.png}{Premier échec : la
+bibliothèque réclame l'algorithme MD4, retiré de la version d'OpenSSL de la
+machine d'attaque. Le message ne dit rien de la cause réelle}{fig:echec-md4}
+
+\preuve{07-lateral/04-getst-echec-tgt-revoked.png}{Deuxième échec : une
+variable d'environnement laissée en place par la démonstration précédente
+pointait encore sur le ticket forgé}{fig:echec-tgt}
+
+\begin{infobox}[Une seule cause pour trois symptômes]
+Les trois échecs affichaient trois messages sans rapport apparent :
+algorithme absent, ticket révoqué, attribut vide. Ils avaient une seule
+origine -- la première commande n'avait rien écrit, et les deux suivantes
+travaillaient sur un état qui n'existait pas. \textbf{Ne jamais conclure
+qu'une attaque échoue sur le message d'un seul outil} : la confirmation par
+un second outil parlant le même protocole est devenue une règle du projet.
+\end{infobox}
 
 \subsection{Ce que le poste livre}
 
@@ -409,6 +577,10 @@ La récupération des secrets locaux rend la base des comptes locaux, les clés
 du compte machine, les clés de déchiffrement des secrets locaux, et surtout
 \textbf{un condensat de connexion mis en cache} appartenant à un membre du
 groupe d'administration.
+
+\preuve{07-lateral/07-secretsdump-ws02-et-sid-evil.png}{Secrets du second
+poste. Le descripteur de sécurité confirme que le compte autorisé à déléguer
+est bien celui créé par l'attaquante}{fig:secretsdump-ws02}
 
 \begin{successbox}[Le poste livre lui-même un nouveau chemin]
 Ce condensat ne se rejoue pas tel quel, mais il se casse hors ligne. Un poste
@@ -418,9 +590,13 @@ chemin supplémentaire vers un compte à privilèges.
 
 \section{Cartographie automatique}
 
-La collecte produit un instantané de l'annuaire --- quatre ordinateurs,
+La collecte produit un instantané de l'annuaire -- quatre ordinateurs,
 trente-deux comptes, soixante-trois groupes, aucune relation de confiance
-externe --- qui recoupe et valide la reconnaissance manuelle.
+externe -- qui recoupe et valide la reconnaissance manuelle.
+
+\preuve{03-bloodhound/01-collecte-bloodhound-ce.png}{Collecte complète de
+l'annuaire en une seconde, avec le compte sans privilège obtenu par AS-REP
+Roasting}{fig:bh-collecte}
 
 \begin{infobox}[Ce que cet outil démontre réellement]
 Sa force n'est pas de \emph{trouver} les chemins : ils étaient connus,

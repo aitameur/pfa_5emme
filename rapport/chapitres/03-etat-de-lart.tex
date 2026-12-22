@@ -3,7 +3,7 @@
 \section{Active Directory : le modèle et ses zones d'ombre}
 
 Active Directory repose sur un annuaire LDAP hiérarchique dont chaque objet
---- utilisateur, groupe, ordinateur, unité d'organisation --- porte un
+-- utilisateur, groupe, ordinateur, unité d'organisation -- porte un
 \textbf{descripteur de sécurité}. Ce descripteur contient une liste de
 contrôle d'accès discrétionnaire (DACL), elle-même composée d'entrées (ACE)
 qui accordent ou refusent un droit à un principal donné.
@@ -36,7 +36,7 @@ GenericAll & Contrôle total. Sur un groupe, équivaut à l'appartenance : rien 
 GenericWrite & Écriture de tous les attributs. Ouvre le Kerberoasting ciblé (écriture d'un SPN) et les \emph{Shadow Credentials} (écriture de \texttt{msDS-KeyCredentialLink}). \\
 WriteDacl & Ne donne aucun accès à l'objet : donne le droit de \emph{réécrire la liste de qui y a accès}. Permet de s'octroyer soi-même un contrôle total, ou de l'accorder à un tiers. \\
 WriteOwner & Devenir propriétaire de l'objet, donc pouvoir en réécrire la DACL. Même résultat que \texttt{WriteDacl}, par une autre porte. \\
-ForceChangePassword & Réinitialiser un mot de passe \textbf{sans connaître l'ancien}. Parfaitement légitime pour un guichet de support --- sauf quand le périmètre inclut les comptes d'administration. \\
+ForceChangePassword & Réinitialiser un mot de passe \textbf{sans connaître l'ancien}. Parfaitement légitime pour un guichet de support -- sauf quand le périmètre inclut les comptes d'administration. \\
 \bottomrule
 \end{longtable}
 
@@ -80,11 +80,11 @@ aucun contact avec le domaine.
 C'est le fondement commun de deux attaques :
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
-  \item \textbf{AS-REP Roasting} --- si un compte a l'attribut
+  \item \textbf{AS-REP Roasting} -- si un compte a l'attribut
         \texttt{DONT\_REQUIRE\_PREAUTH}, le KDC délivre une réponse AS-REP
         chiffrée à \emph{quiconque} la demande, sans authentification
         préalable. Aucun identifiant n'est requis.
-  \item \textbf{Kerberoasting} --- tout utilisateur authentifié peut demander
+  \item \textbf{Kerberoasting} -- tout utilisateur authentifié peut demander
         un ticket de service pour n'importe quel SPN. Ce n'est pas un défaut
         du protocole : c'est son fonctionnement normal.
 \end{itemize}
@@ -112,7 +112,7 @@ Basée sur les ressources (RBCD) & C'est la \emph{machine cible} qui déclare qu
 \subsection{Troisième surface : la clé du compte \texttt{krbtgt}}
 
 Tous les TGT du domaine sont signés par la clé du compte \texttt{krbtgt}. Un
-attaquant qui obtient cette clé peut forger un TGT arbitraire hors ligne ---
+attaquant qui obtient cette clé peut forger un TGT arbitraire hors ligne --
 nom d'utilisateur, appartenances de groupe et durée de vie de son choix. C'est
 le \emph{Golden Ticket}.
 
@@ -131,8 +131,8 @@ DRSUAPI. Deux droits étendus la gouvernent :
 \texttt{DS-Replication-Get-Changes} et sa variante \texttt{-All}. Réunis, ils
 permettent de demander au contrôleur les secrets de n'importe quel compte.
 
-Ce qui rend cette technique redoutable n'est pas sa complexité --- elle est
-triviale --- mais son \textbf{indiscernabilité} : du point de vue du
+Ce qui rend cette technique redoutable n'est pas sa complexité -- elle est
+triviale -- mais son \textbf{indiscernabilité} : du point de vue du
 contrôleur, la requête est identique à une réplication légitime. Aucun
 dépassement de tampon, aucun fichier déposé, aucun service installé.
 
@@ -148,14 +148,14 @@ dépassement de tampon, aucun fichier déposé, aucun service installé.
 \textbf{Outil} & \textbf{Retenu pour} & \textbf{Limite rencontrée} \\
 \midrule
 \endhead
-Nmap & Découverte de services, empreinte SMB, mesure de dérive d'horloge & --- \\
+Nmap & Découverte de services, empreinte SMB, mesure de dérive d'horloge & -- \\
 ldapsearch & Énumération fine, filtres bit à bit sur \texttt{userAccountControl} & Verbeux, sortie à filtrer \\
 NetExec & Validation rapide d'identifiants, bannières de protocole & Gestion défaillante du cache Kerberos (\texttt{-{}-use-kcache}) \\
 Impacket & Référence pour Kerberos, réplication, délégation & Dépend de MD4, retiré d'OpenSSL~3 \\
-bloodyAD & Lecture/écriture d'ACL et d'attributs, RBCD & --- \\
-kerbrute & Énumération d'utilisateurs sans verrouillage & --- \\
+bloodyAD & Lecture/écriture d'ACL et d'attributs, RBCD & -- \\
+kerbrute & Énumération d'utilisateurs sans verrouillage & -- \\
 BloodHound CE & Cartographie automatique des chemins & Analyse hors ligne, nécessite une collecte préalable \\
-hashcat & Cassage hors ligne accéléré par GPU & --- \\
+hashcat & Cassage hors ligne accéléré par GPU & -- \\
 \bottomrule
 \end{longtable}
 
