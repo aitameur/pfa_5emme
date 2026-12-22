@@ -189,6 +189,7 @@
 % ── Divers ──────────────────────────────────────────────────────────
 \usepackage{enumitem}
 \usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{amsmath}
@@ -248,24 +249,28 @@
   skip=6pt
 }
 
-% La contrainte de hauteur est le paramètre qui compte réellement : une
-% capture d'interface graphique en 16:9 occupe, à pleine largeur, plus du
-% tiers d'une page. Le plafond à 0,32\textheight ramène les captures hautes
-% au format d'une illustration, sans toucher aux sorties de terminal, qui
-% sont larges et basses et restent donc limitées par la largeur.
+% Les captures débordent volontairement dans les marges. Une sortie de
+% terminal de 110 colonnes limitée au bloc de texte (16,5 cm) tombe sous les
+% 6 pt : illisible sur papier. À 1,18\textwidth, soit 19,5 cm, elle repasse
+% au-dessus de 8 pt. Le \makebox de largeur nulle apparente permet ce
+% débordement sans déclencher d'avertissement de boîte trop large.
+%
+% Le plafond de hauteur ne joue que pour les captures d'interface graphique
+% en 16:9, qui occuperaient sinon les deux tiers d'une page.
 \newcommand{\preuvel}[4]{%
-  \begin{figure}[H]
+  \begin{figure}[!htbp]
     \centering
     \setlength{\fboxsep}{0pt}%
     \setlength{\fboxrule}{0.5pt}%
-    \fcolorbox{codeframe}{white}{%
-      \includegraphics[width=#4\linewidth, height=0.32\textheight, keepaspectratio]{#1}}
+    \makebox[\linewidth][c]{%
+      \fcolorbox{codeframe}{white}{%
+        \includegraphics[width=#4\linewidth, height=0.52\textheight, keepaspectratio]{#1}}}
     \caption{#2}
     \label{#3}
   \end{figure}%
 }
 
-\newcommand{\preuve}[3]{\preuvel{#1}{#2}{#3}{0.86}}
+\newcommand{\preuve}[3]{\preuvel{#1}{#2}{#3}{1.18}}
 
 % ════════════════════════════════════════════════════════════════════
 \begin{document}
