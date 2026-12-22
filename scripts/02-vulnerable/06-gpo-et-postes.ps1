@@ -136,7 +136,10 @@ if (-not $gpo) {
 
 foreach ($ouName in @('Postes', 'Serveurs')) {
     $ou = Get-LabOuPath -Path $ouName
-    $linked = (Get-GPInheritance -Target $ou).GpoLinks.DisplayName
+    # @() autour de GpoLinks : une OU sans aucune GPO liee rend une collection
+    # vide, et sous Set-StrictMode -Version Latest lire .DisplayName dessus leve
+    # une erreur terminante. Le passage par ForEach-Object est sur dans les deux cas.
+    $linked = @(@((Get-GPInheritance -Target $ou).GpoLinks) | ForEach-Object { $_.DisplayName })
     if ($linked -notcontains $gpoName) {
         New-GPLink -Name $gpoName -Target $ou -ErrorAction SilentlyContinue | Out-Null
         Write-LabLog "GPO liee a OU=$ouName" -Level OK

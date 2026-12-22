@@ -20,26 +20,49 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\Invoke-MakeVulnerable.ps1 -Only 1,3
+
+    Rejoue uniquement les scenarios 1 et 3. Fonctionne aussi avec -Command.
 #>
 
 [CmdletBinding()]
 param(
-    [int[]]$Only,
+    # [string[]] et non [int[]] : avec powershell.exe -File, l'argument
+    # "-Only 5,6" arrive comme la chaine unique "5,6". PowerShell la convertit
+    # alors en l'entier 56, parce qu'il lit la virgule comme un separateur de
+    # milliers. On recoit donc du texte et on decoupe soi-meme, ce qui rend les
+    # deux invocations equivalentes :
+    #   powershell -File    .\Invoke-MakeVulnerable.ps1 -Only 5,6
+    #   powershell -Command ".\Invoke-MakeVulnerable.ps1 -Only 5,6"
+    [string[]]$Only,
     [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
 
+# Les cles sont des CHAINES, volontairement. Avec des cles entieres,
+# [ordered] produit un OrderedDictionary dont l'indexeur traite un entier
+# comme une POSITION et non comme une cle : $scenarios[1] rend le deuxieme
+# element et $scenarios[6] sort des limites. Le scenario 1 (Kerberoasting)
+# etait silencieusement saute et le 6 echouait sur un chemin vide.
 $scenarios = [ordered]@{
-    1 = @{ File = '01-kerberoasting.ps1';   Name = 'Kerberoasting (SPN + mots de passe faibles + RC4)' }
-    2 = @{ File = '02-asrep-roasting.ps1';  Name = 'AS-REP Roasting (pre-authentification desactivee)' }
-    3 = @{ File = '03-acl-dangereuses.ps1'; Name = 'Chaine d''ACL sur 4 sauts jusqu''a DCSync' }
-    4 = @{ File = '04-delegation.ps1';      Name = 'Delegations non contrainte, contrainte et RBCD' }
-    5 = @{ File = '05-gpp-cpassword.ps1';   Name = 'cpassword et identifiants en dur dans SYSVOL' }
-    6 = @{ File = '06-gpo-et-postes.ps1';   Name = 'GPO faibles, WDigest, admins locaux, secrets LSA' }
+    '1' = @{ File = '01-kerberoasting.ps1';   Name = 'Kerberoasting (SPN + mots de passe faibles + RC4)' }
+    '2' = @{ File = '02-asrep-roasting.ps1';  Name = 'AS-REP Roasting (pre-authentification desactivee)' }
+    '3' = @{ File = '03-acl-dangereuses.ps1'; Name = 'Chaine d''ACL sur 4 sauts jusqu''a DCSync' }
+    '4' = @{ File = '04-delegation.ps1';      Name = 'Delegations non contrainte, contrainte et RBCD' }
+    '5' = @{ File = '05-gpp-cpassword.ps1';   Name = 'cpassword et identifiants en dur dans SYSVOL' }
+    '6' = @{ File = '06-gpo-et-postes.ps1';   Name = 'GPO faibles, WDigest, admins locaux, secrets LSA' }
 }
 
-$selected = if ($Only) { $Only } else { $scenarios.Keys }
+$selected = if ($Only) {
+    @($Only -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+} else {
+    @($scenarios.Keys)
+}
+
+$inconnus = @($selected | Where-Object { -not $scenarios.Contains($_) })
+if ($inconnus.Count -gt 0) {
+    throw "Scenario(s) inconnu(s) : $($inconnus -join ', '). Valeurs acceptees : 1 a 6."
+}
 
 Write-Host ''
 Write-Host '=============================================================' -ForegroundColor Red
