@@ -86,3 +86,9 @@ rapport/**/*.out
 rapport/**/*.fls
 rapport/**/*.fdb_latexmk
 rapport/**/*.synctex.gz
+
+# ---- Rushes video ----
+# Les enregistrements bruts sont trop lourds pour git.
+# Seul le montage final est versionne.
+video/rushes/*
+!video/rushes/.gitkeep

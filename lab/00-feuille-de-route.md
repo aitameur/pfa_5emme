@@ -22,6 +22,12 @@ et les six scénarios de vulnérabilité sont appliqués.
 | Phase 5 — comparaison | ⬜ dépend de la phase 4 |
 | Phase 6 — livrables | 🟡 rapport LaTeX à **64 pages**, 44 captures insérées. Reste la vidéo de 2 min et le diaporama |
 
+**Mode opératoire des deux séances qui restent** (enregistrement des attaques,
+durcissement, comparaison, plan de montage de la vidéo) :
+[08-mode-operatoire-video-et-durcissement.md](08-mode-operatoire-video-et-durcissement.md).
+Au 2026-12-24 la session AWS Academy a expiré : tout commence par `Start Lab` et
+la recopie des identifiants.
+
 **Chapitre 1 des preuves : 16 pièces sur 17.** Il manque `05-terraform-apply.txt`.
 Inventaire détaillé : [../evidence/01-architecture/notes.md](../evidence/01-architecture/notes.md).
 
