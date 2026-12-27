@@ -140,6 +140,12 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   same group adds no privilege: step 3 of the designed 4-hop chain is redundant. Documented
   as an audit finding in `evidence/06-acl/notes.md`; **unresolved** whether to fix the build
   script (which would force a directory rebuild and a new AMI).
+- **`core.autocrlf` is `true` on this host, and Python writes CRLF.** Editing a
+  `.sh` file with `io.open(p, 'w')` translates every `\n` to `\r\n`, and bash on
+  KALI01 then fails with `$'\r': command not found` — a message that never names the
+  real cause. It bit `campagne-complete.sh`, the one script transferred to KALI01
+  every session. `.gitattributes` now pins `eol=lf` for `*.sh`, so a checkout always
+  restores LF; when editing such a file from Python anyway, pass `newline=''`.
 - **The Windows AMI data sources use `most_recent = true`.** Amazon republishes those
   images monthly, and an AMI cannot change in place — so the next `terraform apply` after
   a republish would have **destroyed and recreated DC01**, directory and all. The four
