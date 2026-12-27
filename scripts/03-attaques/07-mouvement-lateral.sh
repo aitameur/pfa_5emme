@@ -84,7 +84,7 @@ if [ $CODE_CREATION -ne 0 ]; then
         log "son controle, l'attaquant n'a rien a inscrire dans l'attribut" OK
         log 'de delegation. La chaine casse a sa racine.' OK
         ce_que_ca_prouve "Quota a 0 : l'attaque RBCD ne peut meme pas commencer."
-        exit 0
+        exit 2
     fi
     log "Sur 20-vulnerable c'est anormal : le quota devrait valoir 10." WARN
     log "Le compte existe peut-etre deja d'une execution precedente." WARN
@@ -116,7 +116,7 @@ if [ $CODE_RBCD -ne 0 ]; then
     log "Ecriture refusee : le droit sur l'attribut de delegation a ete retire." OK
     [ "$ETAT_LAB" != '20-vulnerable' ] && {
         ce_que_ca_prouve "L'ACE RBCD retiree : le poste ne peut plus etre designe."
-        exit 0
+        exit 2
     }
     exit 1
 fi
@@ -156,7 +156,7 @@ if [ -z "$TICKET" ] || [ ! -s "$TICKET" ]; then
     log 'Aucun ticket obtenu.' WARN
     [ "$ETAT_LAB" != '20-vulnerable' ] && {
         ce_que_ca_prouve "Le controleur refuse de deleguer : la voie laterale est fermee."
-        exit 0
+        exit 2
     }
     exit 1
 fi

@@ -99,7 +99,7 @@ if [ "$NB_HASH" -eq 0 ]; then
     log 'de matiere premiere. Le correctif tient en un bit de' OK
     log 'userAccountControl, et il supprime la technique, pas sa difficulte.' OK
     ce_que_ca_prouve "La pre-authentification Kerberos est retablie : rien a casser."
-    exit 0
+    exit 2
 fi
 
 ce_que_ca_prouve "$NB_HASH condensats obtenus SANS le moindre identifiant."
@@ -181,7 +181,7 @@ if [ "$NB_CASSES" -eq 0 ]; then
     log 'Des condensats ont ete obtenus mais aucun ne tombe au dictionnaire.' OK
     log 'Les mots de passe resistent : la campagne ne peut pas continuer par' OK
     log 'cette voie.' OK
-    exit 0
+    exit 2
 fi
 
 # --------------------------------------------------------------------------

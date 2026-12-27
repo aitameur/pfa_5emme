@@ -214,7 +214,7 @@ if [ "$NB_CASSES" -eq 0 ]; then
         log 'mais 32 caracteres aleatoires ne tombent sous aucune attaque.' OK
         ce_que_ca_prouve "Le ticket est obtenu, le secret reste hors de portee."
     fi
-    exit 0
+    exit 2
 fi
 
 # --------------------------------------------------------------------------

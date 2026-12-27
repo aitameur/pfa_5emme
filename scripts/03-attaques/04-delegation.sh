@@ -110,7 +110,7 @@ if [ -z "$TICKET" ] || [ ! -s "$TICKET" ]; then
     log 'privileges sont marques « sensibles, non delegables ».' OK
     log 'Cette voie vers le domaine est fermee.' OK
     ce_que_ca_prouve "S4U2Self refuse : l'usurpation n'est plus possible."
-    exit 0
+    exit 2
 fi
 
 log "Ticket obtenu : $TICKET" VULN

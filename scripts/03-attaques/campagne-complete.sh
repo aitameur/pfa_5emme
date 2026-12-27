@@ -125,9 +125,22 @@ for entree in "${PHASES[@]}"; do
     bash "./$fichier"
     code=$?
 
+    # CONVENTION DES CODES DE SORTIE -- a respecter dans CHAQUE phase.
+    #
+    #   0  l'attaque a abouti
+    #   2  l'attaque a ete BLOQUEE : prerequis absent, ou droit retire par le
+    #      durcissement. C'est ce que doit rendre toute branche
+    #      « RESULTAT ATTENDU », et non 0.
+    #   1+ la phase a plante
+    #
+    # Les branches « attaque bloquee » rendaient 0 dans cinq phases, donc
+    # REUSSIE : sur 30-corrige le tableau aurait montre le durcissement comme
+    # inefficace alors qu'il fonctionne, dans le tableau meme qui fait le coeur
+    # du chapitre 7. Onze sites corriges le 2026-12-27. Ne jamais remettre un
+    # exit 0 dans une branche qui constate un blocage.
     case $code in
         0) etat='REUSSIE' ;;
-        2) etat='ROMPUE'  ;;   # prerequis absent : voir exiger_butin()
+        2) etat='ROMPUE'  ;;   # voir exiger_butin() et la convention ci-dessus
         *) etat="ECHEC($code)" ;;
     esac
     RESUME+=("$num|$etat|$titre")

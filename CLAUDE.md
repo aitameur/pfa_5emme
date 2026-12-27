@@ -140,6 +140,19 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   same group adds no privilege: step 3 of the designed 4-hop chain is redundant. Documented
   as an audit finding in `evidence/06-acl/notes.md`; **unresolved** whether to fix the build
   script (which would force a directory rebuild and a new AMI).
+- **A blocked attack must `exit 2`, never `exit 0`.** Every phase has a branch for
+  "the attack was blocked" (`RESULTAT ATTENDU`), and in five of them it returned 0,
+  which the orchestrator maps to **`REUSSIE`**. On `30-corrige` the summary would
+  therefore have shown the hardening as ineffective precisely where it worked — in
+  the comparison table that *is* the point of chapter 7. Eleven sites fixed on
+  2026-12-27 (`02` l. 102/184, `03` l. 217, `04` l. 113, `05` l. 107/139/189/224,
+  `07` l. 87/119/159). The convention now sits on the orchestrator's `case`
+  statement, which is the single source of truth.
+- **`ETAT_LAB` is declarative, not detected.** The scripts stamp whatever you pass
+  into every evidence header and into the loot filename; they never check the
+  directory. Running on a dirty directory while the label still reads
+  `20-vulnerable` produces evidence that asserts a state which was not true — not
+  citable in the report. Restore first, then run.
 - **`core.autocrlf` is `true` on this host, and Python writes CRLF.** Editing a
   `.sh` file with `io.open(p, 'w')` translates every `\n` to `\r\n`, and bash on
   KALI01 then fails with `$'\r': command not found` — a message that never names the

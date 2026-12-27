@@ -104,7 +104,7 @@ if [ $CODE_SAUT1 -ne 0 ]; then
         log "Sur $ETAT_LAB, C'EST LE RESULTAT ATTENDU : la chaine est coupee" OK
         log 'des son premier maillon.' OK
         ce_que_ca_prouve "L'ACE retiree : la chaine d'elevation ne demarre meme pas."
-        exit 0
+        exit 2
     fi
     log "Sur 20-vulnerable c'est anormal : verifie le scenario 2.3." WARN
     exit 1
@@ -136,7 +136,7 @@ if [ $CODE_SAUT2 -ne 0 ]; then
     log "Saut 2 refuse : le droit de reinitialisation a ete retire." OK
     [ "$ETAT_LAB" != '20-vulnerable' ] && {
         ce_que_ca_prouve "ForceChangePassword retire : le compte d'administration est hors d'atteinte."
-        exit 0
+        exit 2
     }
     exit 1
 fi
@@ -186,7 +186,7 @@ if [ $CODE_SAUT3 -ne 0 ]; then
     log 'Saut 3 refuse : WriteDacl a ete retire.' OK
     [ "$ETAT_LAB" != '20-vulnerable' ] && {
         ce_que_ca_prouve "WriteDacl retire : plus de porte derobee dans le descripteur."
-        exit 0
+        exit 2
     }
     exit 1
 fi
@@ -221,7 +221,7 @@ if [ -z "$KRBTGT_NT" ] || [ ${#KRBTGT_NT} -ne 32 ]; then
         log "Sur $ETAT_LAB, C'EST LE RESULTAT ATTENDU : les droits de" OK
         log 'replication ont ete retires du groupe.' OK
         ce_que_ca_prouve "DCSync refuse : les droits de replication ont ete retires."
-        exit 0
+        exit 2
     }
     exit 1
 fi
