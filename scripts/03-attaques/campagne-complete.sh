@@ -33,6 +33,8 @@
 #   MODE_DEMO=1 ./campagne-complete.sh              # demonstration, avec pauses
 #   MODE_DEMO=1 PAUSE_DEMO=0 ./campagne-complete.sh # demonstration continue
 #   ./campagne-complete.sh 1 2 3                    # seulement ces phases
+#   GARDER_BUTIN=1 ./campagne-complete.sh 3         # sans vider le butin
+#                                                   # (enregistrement video seul)
 #
 cd "$(dirname "$0")" || exit 1
 source ./00-commun.sh
@@ -78,7 +80,16 @@ fi
 # Un butin vide a chaque campagne : sinon une execution precedente ferait
 # croire qu'une phase a reussi alors qu'elle vient d'echouer. C'est
 # exactement le faux positif qui ruinerait la comparaison.
-if [ -f "$BUTIN" ]; then
+#
+# GARDER_BUTIN=1 desactive cet archivage. Un seul usage legitime :
+# l'enregistrement video phase par phase (scripts/05-video/01-enregistrer.sh),
+# ou chaque plan est une invocation distincte et doit heriter du butin des
+# precedentes. Hors de ce cas, ne jamais s'en servir : un butin herite d'une
+# campagne anterieure ferait passer pour REUSSIE une phase qui vient de
+# casser, et c'est precisement le faux positif qui ruinerait la comparaison.
+if [ "${GARDER_BUTIN:-0}" = '1' ]; then
+    log 'GARDER_BUTIN=1 : butin conserve (enregistrement plan par plan).' WARN
+elif [ -f "$BUTIN" ]; then
     mv -f "$BUTIN" "$BUTIN.$(date -u '+%Y%m%d-%H%M%S').bak"
     log 'Butin precedent archive : la campagne repart de zero.' OK
 fi

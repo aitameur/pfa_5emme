@@ -28,7 +28,7 @@ entre les deux séries de résultats **est** la démonstration.
 Créer un point de restauration :
 
 ```powershell
-aws ec2 create-image --region us-east-1 --instance-id i-0c7a2702639a69981 --name "pfa-lab-dc01-20-vulnerable" --description "DC01 apres Invoke-MakeVulnerable.ps1" --no-reboot
+aws ec2 create-image --region us-east-1 --instance-id i-0259a18e53fdb9257 --name "pfa-lab-dc01-20-vulnerable" --description "DC01 apres Invoke-MakeVulnerable.ps1" --no-reboot
 ```
 
 Lister :
@@ -46,13 +46,13 @@ sinon l'adresse `10.10.10.10` est déjà prise.
 
 ```powershell
 # 1. Supprimer l'instance en cours
-aws ec2 terminate-instances --region us-east-1 --instance-ids i-0c7a2702639a69981
+aws ec2 terminate-instances --region us-east-1 --instance-ids i-0259a18e53fdb9257
 
 # 2. Attendre sa disparition effective, sinon l'IP reste reservee
-aws ec2 wait instance-terminated --region us-east-1 --instance-ids i-0c7a2702639a69981
+aws ec2 wait instance-terminated --region us-east-1 --instance-ids i-0259a18e53fdb9257
 
 # 3. Relancer depuis l'AMI, avec la meme IP privee
-aws ec2 run-instances --region us-east-1 --image-id ami-065c0790ef6a772e7 --instance-type t3.medium --subnet-id subnet-0793601c4768ddcc3 --private-ip-address 10.10.10.10 --security-group-ids sg-04aa24d23445456a3 --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=DC01}]"
+aws ec2 run-instances --region us-east-1 --image-id ami-065c0790ef6a772e7 --instance-type t3.medium --subnet-id subnet-0793601c4768ddcc3 --private-ip-address 10.10.10.10 --security-group-ids sg-04aa24d23445456a3 --key-name pfa-lab-key --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=DC01}]"
 ```
 
 L'identifiant d'instance change à chaque restauration. **Il faut le reporter** dans les

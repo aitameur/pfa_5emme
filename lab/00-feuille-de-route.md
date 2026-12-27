@@ -45,7 +45,7 @@ conservés. Ce n'est donc pas un redéploiement, et `terraform apply` est inutil
 
 ```powershell
 # 1. Start Lab sur AWS Academy, puis recopier les identifiants (ils changent)
-aws ec2 start-instances --region us-east-1 --instance-ids i-0c7a2702639a69981 i-02fe8b5516f00ec10 i-02b25b67049e46a3d i-0055b161b4dcc7115
+aws ec2 start-instances --region us-east-1 --instance-ids i-0259a18e53fdb9257 i-02fe8b5516f00ec10 i-02b25b67049e46a3d i-0055b161b4dcc7115
 
 # 2. Relire la nouvelle IP publique de KALI01 (auto-attribuée, elle change)
 aws ec2 describe-instances --region us-east-1 --instance-ids i-0055b161b4dcc7115 --query "Reservations[].Instances[].PublicIpAddress" --output text

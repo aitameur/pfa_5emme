@@ -53,7 +53,7 @@ with `--private-ip-address 10.10.10.10`, not a snapshot revert. `lab/06-etats-du
 |---|---|
 | Account / region | `846367171758` · `us-east-1` (Learner Lab, 4-hour sessions) |
 | VPC / subnet | `vpc-05dd77cbee38217ad` · `subnet-0793601c4768ddcc3` |
-| DC01 | `i-0c7a2702639a69981` · `10.10.10.10` |
+| DC01 | `i-0259a18e53fdb9257` · `10.10.10.10` |
 | WS01 / WS02 | `i-02fe8b5516f00ec10` · `i-02b25b67049e46a3d` |
 | KALI01 (Ubuntu 24.04) | `i-0055b161b4dcc7115` · `10.10.10.100` · the only SSM entry point |
 | AMI `10-lab-sain` | `ami-065c0790ef6a772e7` |
@@ -103,6 +103,12 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
 - **An AMI is a template, not a snapshot.** Restoring `20-vulnerable` means terminating
   the instance and launching a new one with `--private-ip-address 10.10.10.10`; the
   instance id changes. `lab/06-etats-du-lab.md`.
+- **`terminate-instances` returns before the private IP is free.** Launching the
+  replacement immediately fails with `InvalidIPAddress.InUse: Address 10.10.10.10 is in
+  use` — the dying instance still holds the ENI while in `shutting-down`. The
+  `aws ec2 wait instance-terminated` between the two calls is mandatory, not cosmetic.
+  Pass `--key-name pfa-lab-key` on the relaunch as well, or the Administrator password
+  can no longer be decrypted.
 - **The Learner Lab session expires after 4 hours** and attaches an explicit-deny policy
   `voc-cancel-cred`: every EC2 call returns `UnauthorizedOperation` and the instances are
   stopped. `aws sts get-caller-identity` **still succeeds on dead credentials**, because
@@ -276,6 +282,19 @@ Two traps that cost time here:
   `REUSSIE` / `ROMPUE` / `ECHEC(n)` — are not cosmetic: `ROMPUE` is what belongs in the
   report's comparison table, because the fix did not make the attack hard, it made it
   moot. Phases 5 and 7 **write to the directory**. Say which machine each command runs on.
+- `scripts/05-video/` - the automated recording chain for deliverable 5, run on
+  KALI01: `00-preparer.sh` (installs asciinema, agg, ffmpeg; checks clock and
+  directory), `01-enregistrer.sh` (one `.cast` per phase), `02-monter.sh` (renders
+  the 2-minute MP4). **The two minutes are guaranteed by construction**: each shot
+  has a second budget summing to 120, and the script time-scales each segment onto
+  its budget with `setpts`, so a 2 min 35 campaign and a 5-minute one yield the same
+  montage. It records the terminal *stream*, not pixels, which removes the three
+  traps of screen capture - QuickEdit freezing the output, an unreadable font after
+  recompression, and a resolution that varies with the window. Everything runs on
+  KALI01 because `ffmpeg` is not installed on the host and cannot be cleanly.
+  `01-enregistrer.sh` passes `GARDER_BUTIN=1` from phase 2 on, since each shot is a
+  separate invocation and the orchestrator otherwise wipes the loot between them;
+  **that variable has exactly one legitimate use and this is it**.
 - `evidence/` - raw output and screenshots, one folder per report chapter.
   Masking policy is in `lab/05-sequence-captures-deploiement.md`: private IPs,
   hostnames, resource IDs and `pfa.local` credentials **stay readable** - only the

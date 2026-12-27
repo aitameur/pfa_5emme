@@ -60,18 +60,18 @@ et on en lance une nouvelle depuis l'AMI, à la même adresse privée.
 **Sur le poste de travail** :
 
 ```powershell
-aws ec2 terminate-instances --region us-east-1 --instance-ids i-0c7a2702639a69981
+aws ec2 terminate-instances --region us-east-1 --instance-ids i-0259a18e53fdb9257
 ```
 
 Attendre que l'état passe à `terminated` — l'adresse `10.10.10.10` doit être
 libérée avant d'être reprise :
 
 ```powershell
-aws ec2 wait instance-terminated --region us-east-1 --instance-ids i-0c7a2702639a69981
+aws ec2 wait instance-terminated --region us-east-1 --instance-ids i-0259a18e53fdb9257
 ```
 
 ```powershell
-aws ec2 run-instances --region us-east-1 --image-id ami-0776ebb2558d996a3 --instance-type t3.medium --subnet-id subnet-0793601c4768ddcc3 --private-ip-address 10.10.10.10 --security-group-ids sg-04aa24d23445456a3 --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=DC01}]"
+aws ec2 run-instances --region us-east-1 --image-id ami-0776ebb2558d996a3 --instance-type t3.medium --subnet-id subnet-0793601c4768ddcc3 --private-ip-address 10.10.10.10 --security-group-ids sg-04aa24d23445456a3 --key-name pfa-lab-key --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=DC01}]"
 ```
 
 **Noter le nouvel identifiant d'instance** rendu par la commande : il change à
@@ -168,21 +168,42 @@ filmer.
 
 ### A.6 Filmer
 
-Deux traces complémentaires, et il faut les deux.
+**Cette étape est désormais automatisée.** La capture d'écran manuelle décrite
+ci-dessous est conservée comme solution de repli seulement.
 
-**La trace texte**, sur KALI01, qui devient une preuve du rapport :
+Sur KALI01, depuis `scripts/05-video/` :
+
+```bash
+./00-preparer.sh
+```
+
+```bash
+./01-enregistrer.sh
+```
+
+`asciinema` enregistre le flux du terminal, pas des pixels. Cela supprime d'un
+coup les trois défauts de la capture d'écran : la sélection rapide qui fige la
+sortie, la police illisible après recompression, et la résolution qui varie
+avec la fenêtre. La géométrie est fixée à `120x32` pour toutes les prises, donc
+les plans se raccordent au montage.
+
+Le fichier `.cast` est en outre une preuve brute horodatée, citable dans le
+rapport au même titre qu'un fichier de trace — il remplace le `script -q` qui
+était fait à part.
+
+Détail de la chaîne : [../scripts/05-video/README.md](../scripts/05-video/README.md).
+
+#### Repli manuel
+
+Si `agg` ne s'installe pas, la trace texte reste récupérable sur KALI01 :
 
 ```bash
 script -q ~/campagne-20-vulnerable.typescript
 ```
 
-**La vidéo**, sur le poste de travail : mettre la fenêtre du terminal au
-premier plan et appuyer sur **Win + Alt + R** (Xbox Game Bar, déjà installé).
-L'enregistrement part dans `C:\Users\aitam\Videos\Captures\`.
-
-Avant de lancer quoi que ce soit, agrandir la police du terminal — une capture
-illisible ne sert à rien, et c'est le défaut le plus fréquent de ce genre de
-vidéo.
+Et la vidéo se filme depuis le poste avec **Win + Alt + R** (Xbox Game Bar,
+déjà installé), sortie dans `C:\Users\aitam\Videos\Captures\`. Dans ce cas
+seulement, agrandir la police du terminal **avant** de lancer la prise.
 
 Puis, **sur KALI01** :
 
@@ -367,8 +388,19 @@ A et B durent bien plus : il faut couper. Deux minutes, c'est environ six plans.
 Le plan 4 est le cœur de la démonstration et le plan 6 la chute. Si le temps
 manque, couper dans les plans 1 et 3, jamais dans ceux-là.
 
-Un montage simple suffit — l'application **Photos** de Windows 11 (« Éditeur
-vidéo ») découpe et enchaîne des MP4 sans rien installer.
+**Ce tableau est désormais exécutable.** Il est encodé dans la table `PLANS` de
+[../scripts/05-video/02-monter.sh](../scripts/05-video/02-monter.sh), qui fait
+foi : le script mesure la durée réelle de chaque segment et la recale
+exactement sur son budget. La somme des budgets fait 120, donc le livrable ne
+peut pas dépasser deux minutes — et le script affiche la durée finale pour
+qu'on le vérifie.
+
+```bash
+./02-monter.sh
+```
+
+Plus besoin de découper à la main. L'application **Photos** de Windows 11 ne
+sert plus qu'à poser la voix off par-dessus le MP4 produit.
 
 ---
 
