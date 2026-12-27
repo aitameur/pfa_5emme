@@ -1,0 +1,20 @@
+# Fins de ligne.
+#
+# core.autocrlf vaut true sur ce poste : sans regle explicite, tout fichier
+# texte repart en CRLF dans le repertoire de travail. Pour un script bash
+# destine a KALI01, c'est fatal -- bash butte sur le \r et rend
+# "$'\r': command not found", un message qui ne designe jamais la vraie cause.
+#
+# Les scripts PowerShell tournent sous Windows et acceptent les deux.
+*.sh    text eol=lf
+*.bash  text eol=lf
+
+# Binaires : aucune conversion.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.pdf   binary
+*.zip   binary
+*.mp4   binary
+*.cast  binary
