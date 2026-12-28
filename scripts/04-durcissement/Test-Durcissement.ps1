@@ -109,10 +109,17 @@ Add-Controle -Id 'K1' -Controle 'Comptes a SPN acceptant RC4' `
     -Conforme ($rc4.Count -eq 0) -Attck 'T1558.003'
 
 $backupOps = Get-ADGroup -Filter "SID -eq 'S-1-5-32-551'" -ErrorAction SilentlyContinue
-$svcDansBackup = if ($backupOps) {
-    @(Get-ADGroupMember -Identity $backupOps -ErrorAction SilentlyContinue |
-      Where-Object { $_.SamAccountName -like 'svc_*' })
-} else { @() }
+# Affectation DIRECTE, et surtout pas « $x = if (...) { @(...) } else { @() } » :
+# un tableau VIDE rendu par un bloc if est deplie en $null a l'affectation, et
+# sous Set-StrictMode -Version Latest le .Count disparait alors de l'objet.
+# Le defaut ne se manifeste que lorsque la requete ne rend rien, c'est-a-dire
+# exactement quand le controle est CONFORME : le verificateur affichait une
+# case vide et prononcait ECHEC sur un domaine correctement durci.
+$svcDansBackup = @()
+if ($backupOps) {
+    $svcDansBackup = @(Get-ADGroupMember -Identity $backupOps -ErrorAction SilentlyContinue |
+                       Where-Object { $_.SamAccountName -like 'svc_*' })
+}
 
 Add-Controle -Id 'K2' -Controle 'Comptes de service dans Backup Operators' `
     -Attendu '0' -Observe "$($svcDansBackup.Count)" `
