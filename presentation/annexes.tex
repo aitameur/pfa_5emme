@@ -208,7 +208,7 @@
         \vspace{6pt}
 
         Le Kerberoasting exige un compte, mais vise \textbf{tous} les
-        comptes de service --- une configuration par ailleurs légitime.
+        comptes de service -- une configuration par ailleurs légitime.
       \end{block}
     \end{column}
   \end{columns}
@@ -218,7 +218,7 @@
   \lacommande{GetUserSPNs.py pfa.local/j.martin:'...' -dc-ip 10.10.10.10}
   \preuvepleine{04-kerberoasting/01-getuserspns-liste.png}{\att{Quatre
     comptes de service}, avec leur SPN et la date du dernier changement de
-    mot de passe --- souvent très ancienne.}
+    mot de passe -- souvent très ancienne.}
 \end{frame}
 
 \begin{frame}{\pas{3}{Kerberoasting : les tickets extraits}}
@@ -232,7 +232,7 @@
   \lacommande{hashcat -m 13100 -a 0 tickets.txt rockyou.txt -{}-force}
   \preuvepleine{04-kerberoasting/03-hashcat-4-resultat-2-sur-4.png}{\att{2
     sur 4} seulement. Deux mots de passe ne sont pas des mots du
-    dictionnaire --- mais ils en sont \emph{dérivés}.}
+    dictionnaire -- mais ils en sont \emph{dérivés}.}
 \end{frame}
 
 \begin{frame}{\pas{5}{Kerberoasting : l'attaque hybride, et sa limite}}
@@ -246,7 +246,7 @@
   \begin{center}\footnotesize
     Le mode hybride ajoute quatre chiffres et un symbole à chaque mot du
     dictionnaire : \cmd{Sunshine1} et \cmd{Pfa2026!} tombent.
-    \ok{Le quatrième résiste} --- mot de passe long et aléatoire.
+    \ok{Le quatrième résiste} -- mot de passe long et aléatoire.
   \end{center}
 \end{frame}
 
@@ -282,7 +282,10 @@
 
 \begin{frame}{Deux voies, un seul secret}
   \begin{center}
-  \resizebox{0.97\textwidth}{!}{%
+  % 0,90 et non 0,97 : resizebox reduit aussi la HAUTEUR, et les 12 pt de
+  % respiration ajoutes sous le bandeau de titre faisaient deborder ce
+  % cadre, le plus haut du support.
+  \resizebox{0.90\textwidth}{!}{%
   \begin{tikzpicture}[
       n/.style={rectangle, rounded corners=2pt, draw=ardoise, fill=gristres,
                 minimum height=0.85cm, align=center, font=\scriptsize,
@@ -299,7 +302,10 @@
     \node[n, right=1.3cm of sw] (s4u) {S4U2Self\\+ S4U2Proxy\\\textit{Administrator}};
     \node[n, right=1.3cm of gh] (acl) {réinitialisation\\+ WriteDacl};
 
-    \node[cible, right=1.3cm of $(s4u)!0.5!(acl)$] (krb)
+    % positioning attend un nom apres  of  , pas une expression calc :
+    % on nomme donc le milieu avant de s en servir.
+    \coordinate (milieu) at ($(s4u)!0.5!(acl)$);
+    \node[cible, right=1.3cm of milieu] (krb)
       {\textbf{DCSync}\\\cmd{krbtgt}};
 
     \draw[f] (jm) -- node[above, font=\tiny] {AS-REP} (lf);
@@ -320,7 +326,7 @@
   \begin{block}{Pourquoi deux voies, et pas une}
     \small
     Les deux aboutissent au \textbf{même} condensat du compte
-    \cmd{krbtgt} --- le secret qui signe tous les tickets du domaine. Un
+    \cmd{krbtgt} -- le secret qui signe tous les tickets du domaine. Un
     correctif qui ne ferme qu'une voie ne protège de rien. C'est l'argument
     central du chapitre sur le durcissement.
   \end{block}
@@ -335,9 +341,10 @@
   \cmd{svc\_web} est autorisé à se faire passer pour un utilisateur auprès
   d'un service donné. Avec la \textbf{transition de protocole}, il peut le
   faire \emph{sans} que l'utilisateur se soit jamais authentifié.
-  \vspace{6pt}
+  \vspace{1pt}
   \begin{center}
-  \begin{tabular}{@{}c p{4.2cm} p{7.2cm}@{}}
+  \scriptsize
+  \begin{tabular}{@{}c p{4.4cm} p{7.4cm}@{}}
     \toprule
     \textbf{\#} & \textbf{Extension Kerberos} & \textbf{Ce qu'elle permet} \\
     \midrule
@@ -348,7 +355,7 @@
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{6pt}
+  \vspace{1pt}
   \begin{alertblock}{Le domaine n'a rien à refuser}
     \small
     Chaque étape est \textbf{conforme au protocole}. Aucun journal
@@ -421,7 +428,7 @@
     2 & \cmd{ForceChangePassword} sur \cmd{t.dubois} &
       Mot de passe réinitialisé, sans connaître l'ancien \\
     3 & \cmd{WriteDacl} sur \cmd{GG\_IT\_Admins} &
-      \att{Aucun --- \cmd{t.dubois} en était déjà membre} \\
+      \att{Aucun -- \cmd{t.dubois} en était déjà membre} \\
     4 & \cmd{DS-Replication-Get-Changes} &
       Réplication de l'annuaire : \cmd{krbtgt} \\
     \bottomrule
@@ -456,7 +463,7 @@
   \lacommande{bloodyAD ... set password t.dubois 'Pfa-Lab-Dubois-2026!'}
   \preuvepleine{06-acl/15-verif-auth-dubois.png}{Le mot de passe est changé
     \textbf{sans connaître l'ancien}, puis validé. C'est exactement ce que
-    fait un technicien de support --- et c'est pourquoi la détection est
+    fait un technicien de support -- et c'est pourquoi la détection est
     difficile.}
 \end{frame}
 
@@ -466,8 +473,8 @@
     krbtgt} que par la voie 1. Deux chemins indépendants, un seul secret.}
   \vspace{-4pt}
   \begin{center}\footnotesize
-    \textbf{Le correctif} : déléguer une \emph{action} --- réinitialiser un
-    mot de passe --- et jamais un \emph{contrôle total}.
+    \textbf{Le correctif} : déléguer une \emph{action} -- réinitialiser un
+    mot de passe -- et jamais un \emph{contrôle total}.
   \end{center}
 \end{frame}
 
@@ -479,7 +486,7 @@
   \small
   Le compte \cmd{krbtgt} signe \textbf{tous} les tickets du domaine. Qui
   détient son condensat peut forger un TGT arbitraire : n'importe quel
-  utilisateur, n'importe quels groupes --- y compris un compte
+  utilisateur, n'importe quels groupes -- y compris un compte
   \textbf{qui n'existe pas}.
   \vspace{6pt}
   \begin{center}
@@ -536,7 +543,7 @@
 
       Un rapport qui ne montrerait que les commandes ayant réussi serait
       une démonstration, pas un audit. \textbf{Un échec expliqué vaut mieux
-      qu'un succès arrangé} --- et celui-ci nous a appris une limite que
+      qu'un succès arrangé} -- et celui-ci nous a appris une limite que
       nous ne connaissions pas.
     \end{minipage}
   \end{center}
@@ -556,9 +563,10 @@
   logique : ce n'est plus l'administrateur du domaine qui autorise un
   service à déléguer, c'est \textbf{la ressource cible} qui désigne qui
   peut agir en son nom.
-  \vspace{6pt}
+  \vspace{1pt}
   \begin{center}
-  \begin{tabular}{@{}p{6.0cm} p{7.0cm}@{}}
+  \scriptsize
+  \begin{tabular}{@{}p{6.2cm} p{7.2cm}@{}}
     \toprule
     \textbf{Ce qu'il faut} & \textbf{Où on l'obtient} \\
     \midrule
@@ -569,7 +577,7 @@
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{6pt}
+  \vspace{1pt}
   \begin{alertblock}{La valeur par défaut est le problème}
     \small
     Personne n'a « posé » ce quota à 10 : c'est la valeur livrée par
@@ -588,7 +596,7 @@
 \begin{frame}{\pas{3}{Mouvement latéral : créer son propre ordinateur}}
   \lacommande{addcomputer.py pfa.local/l.fontaine:'Football1' -computer-name 'EVIL\$' -computer-pass '...'}
   \preuvepleine{07-lateral/02-addcomputer-evil.png}{Un compte machine
-    \cmd{EVIL\$} rejoint le domaine. Il n'y a aucune machine derrière ---
+    \cmd{EVIL\$} rejoint le domaine. Il n'y a aucune machine derrière --
     seulement une identité que nous contrôlons.}
 \end{frame}
 
@@ -615,7 +623,7 @@
 
 % ── Reponses aux questions previsibles du jury ──
 
-\begin{frame}{Annexe --- pourquoi RC4 et non AES}
+\begin{frame}{Annexe : pourquoi RC4 et non AES}
   \small
   Le type de chiffrement d'un ticket Kerberos est choisi par le contrôleur
   selon l'attribut \cmd{msDS-SupportedEncryptionTypes} du compte ciblé.
@@ -637,7 +645,7 @@
   premier correctif} du scénario 1, et il ne coûte rien.
 \end{frame}
 
-\begin{frame}{Annexe --- le compte de départ est-il une facilité ?}
+\begin{frame}{Annexe : le compte de départ est-il une facilité ?}
   \small
   \begin{block}{La question}
     « Vous vous donnez \cmd{j.martin} : n'est-ce pas tricher ? »
@@ -652,16 +660,16 @@
       nécessite \emph{aucun} identifiant. Nous aurions pu démarrer sans
       \cmd{j.martin}.
     \item Le résultat intéressant n'est pas « nous sommes entrés ». C'est
-      « \textbf{un compte sans aucun privilège suffit} » --- et cela
+      « \textbf{un compte sans aucun privilège suffit} » -- et cela
       n'aurait aucun sens à démontrer en partant d'un compte privilégié.
   \end{enumerate}
 \end{frame}
 
-\begin{frame}{Annexe --- un défaut trouvé dans notre propre outillage}
+\begin{frame}{Annexe : un défaut trouvé dans notre propre outillage}
   \small
   Chaque phase du script prévoit une branche « l'attaque a été bloquée »,
   destinée à l'état corrigé. Dans \textbf{cinq} d'entre elles, cette
-  branche rendait le code de sortie \cmd{0} --- que l'orchestrateur traduit
+  branche rendait le code de sortie \cmd{0} -- que l'orchestrateur traduit
   par \ok{RÉUSSIE}.
   \vspace{6pt}
 
@@ -669,7 +677,7 @@
     \small
     Sur l'état corrigé, le tableau comparatif aurait affiché le
     durcissement comme \textbf{inefficace là précisément où il
-    fonctionne} --- dans le tableau même qui constitue le résultat du
+    fonctionne} -- dans le tableau même qui constitue le résultat du
     chapitre.
   \end{alertblock}
   \vspace{6pt}
@@ -684,7 +692,7 @@
   rien.
 \end{frame}
 
-\begin{frame}{Annexe --- reproduire le laboratoire}
+\begin{frame}{Annexe : reproduire le laboratoire}
   \small
   \begin{center}
   \scriptsize
@@ -693,13 +701,13 @@
     \textbf{Étape} & \textbf{Commande} \\
     \midrule
     Infrastructure & \cmd{terraform apply} (VPC, 4 instances, groupes de sécurité) \\
-    Promotion du domaine & \cmd{scripts/00-infra/} --- AD DS, DNS, jonction, pare-feu \\
+    Promotion du domaine & \cmd{scripts/00-infra/} -- AD DS, DNS, jonction, pare-feu \\
     Annuaire sain & \cmd{scripts/01-build-ad.ps1} \\
     Vulnérabilités & \cmd{scripts/02-vulnerable/Invoke-MakeVulnerable.ps1} \\
     Campagne d'attaque & \cmd{scripts/03-attaques/campagne-complete.sh} \\
     Durcissement & \cmd{scripts/04-durcissement/Invoke-Harden.ps1} \\
     Vérification & \cmd{scripts/04-durcissement/Test-Durcissement.ps1} \\
-    Vidéo & \cmd{scripts/05-video/} --- enregistrement et montage \\
+    Vidéo & \cmd{scripts/05-video/} -- enregistrement et montage \\
     \bottomrule
   \end{tabular}
   \end{center}

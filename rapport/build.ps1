@@ -85,7 +85,11 @@ for ($i = 1; $i -le $passes; $i++) {
 $ErrorActionPreference = $ancienneAction
 
 # --- Rapport final -------------------------------------------------------
-$erreurs = Select-String -Path 'main.log' -Pattern '^!' -ErrorAction SilentlyContinue
+# -file-line-error prefixe les erreurs par  fichier.tex:ligne:  au lieu
+# de  !  : un filtre sur ^! seul n'en voit aucune. Les deux formes coexistent
+# selon le paquet qui parle, il faut donc chercher les deux.
+$motifErreur = '^!|^[^ ]+\.(tex|sty|cls):[0-9]+: '
+$erreurs = Select-String -Path 'main.log' -Pattern $motifErreur -ErrorAction SilentlyContinue
 if ($erreurs) {
     Write-Host "`nErreurs LaTeX relevees :" -ForegroundColor Yellow
     $erreurs | Select-Object -First 10 | ForEach-Object { Write-Host "  $($_.Line)" }

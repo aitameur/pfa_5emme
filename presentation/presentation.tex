@@ -86,6 +86,11 @@
   \end{beamercolorbox}%
   \nointerlineskip%
   \textcolor{or}{\rule{\paperwidth}{2pt}}%
+  % Respiration entre le filet dore et le corps de la diapositive.
+  % Beamer en insere une apres le frametitle de son gabarit par defaut,
+  % mais PAS apres un gabarit redefini : sans ce \vskip, le texte demarre
+  % colle sous le bandeau et la diapositive parait tassee vers le haut.
+  \vskip12pt%
 }
 
 % Pied de page : titre court, partie, numero
@@ -146,7 +151,7 @@
     \setlength{\fboxsep}{0pt}%
     \setlength{\fboxrule}{0.5pt}%
     \fcolorbox{griscadre}{white}{%
-      \includegraphics[width=\linewidth, height=0.60\textheight,
+      \includegraphics[width=\linewidth, height=0.54\textheight,
                        keepaspectratio]{#1}}%
   \end{center}%
   \vspace{-3pt}%
@@ -347,12 +352,11 @@
   \end{tabular}
   \end{center}
 
-  \vspace{4pt}
+  \vspace{-6pt}
   \begin{block}{Le fil conducteur du projet}
-    \small
-    Aucune n'est une erreur grossière, chacune répond à un besoin réel.
-    C'est leur \textbf{accumulation} qui ouvre un chemin --- et c'est
-    précisément ce qu'un audit doit savoir voir.
+    \footnotesize
+    Aucune n'est une erreur grossière : chacune répond à un besoin réel.
+    C'est leur \textbf{accumulation} qui ouvre un chemin.
   \end{block}
 \end{frame}
 
@@ -389,7 +393,7 @@
   \vspace{2pt}
   \begin{center}\small
     Ce n'est pas une faille : c'est le fonctionnement normal de LDAP.
-    Trois requêtes désignent ensuite les cibles --- \att{4} comptes avec SPN,
+    Trois requêtes désignent ensuite les cibles -- \att{4} comptes avec SPN,
     \att{3} sans pré-authentification, \att{1} délégation.
   \end{center}
 \end{frame}
@@ -470,7 +474,10 @@
 % ── 8. Les deux voies ───────────────────────────────────────────────
 \begin{frame}{Deux voies, un seul secret}
   \begin{center}
-  \resizebox{0.97\textwidth}{!}{%
+  % 0,90 et non 0,97 : resizebox reduit aussi la HAUTEUR, et les 12 pt de
+  % respiration ajoutes sous le bandeau de titre faisaient deborder ce
+  % cadre, le plus haut du support.
+  \resizebox{0.90\textwidth}{!}{%
   \begin{tikzpicture}[
       n/.style={rectangle, rounded corners=2pt, draw=ardoise, fill=gristres,
                 minimum height=0.85cm, align=center, font=\scriptsize,
@@ -487,7 +494,10 @@
     \node[n, right=1.3cm of sw] (s4u) {S4U2Self\\+ S4U2Proxy\\\textit{Administrator}};
     \node[n, right=1.3cm of gh] (acl) {réinitialisation\\+ WriteDacl};
 
-    \node[cible, right=1.3cm of $(s4u)!0.5!(acl)$] (krb)
+    % positioning attend un nom apres  of  , pas une expression calc :
+    % on nomme donc le milieu avant de s en servir.
+    \coordinate (milieu) at ($(s4u)!0.5!(acl)$);
+    \node[cible, right=1.3cm of milieu] (krb)
       {\textbf{DCSync}\\\cmd{krbtgt}};
 
     \draw[f] (jm) -- node[above, font=\tiny] {AS-REP} (lf);
@@ -508,7 +518,7 @@
   \begin{block}{Pourquoi deux voies, et pas une}
     \small
     Les deux aboutissent au \textbf{même} condensat du compte \cmd{krbtgt}
-    --- le secret qui signe tous les tickets du domaine. Un correctif qui ne
+    -- le secret qui signe tous les tickets du domaine. Un correctif qui ne
     ferme qu'une voie ne protège de rien. C'est l'argument central du
     chapitre sur le durcissement.
   \end{block}
@@ -522,14 +532,13 @@
       \cmd{svc\_web} peut se faire passer pour un utilisateur auprès d'un
       service donné. Avec la \textbf{transition de protocole}, il le fait
       \emph{sans} que l'utilisateur se soit jamais authentifié.
-      \vspace{6pt}
+      \vspace{2pt}
 
       \begin{enumerate}\small
         \item TGT pour \cmd{svc\_web}
         \item ticket de service \textbf{au nom d'Administrator}
         \item réplication de l'annuaire
       \end{enumerate}
-      \vspace{4pt}
 
       \begin{alertblock}{Le domaine n'a rien à refuser}
         \small
@@ -541,7 +550,7 @@
       \begin{center}
         \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
         \fcolorbox{griscadre}{white}{%
-          \includegraphics[width=\linewidth, height=0.56\textheight,
+          \includegraphics[width=\linewidth, height=0.52\textheight,
             keepaspectratio]{06-acl/03-dcsync-krbtgt.png}}
       \end{center}
       \begin{center}\footnotesize\color{ardoise}
@@ -567,7 +576,7 @@
     2 & \cmd{ForceChangePassword} sur \cmd{t.dubois} &
       Mot de passe réinitialisé, sans connaître l'ancien \\
     3 & \cmd{WriteDacl} sur \cmd{GG\_IT\_Admins} &
-      \att{Aucun --- \cmd{t.dubois} en était déjà membre} \\
+      \att{Aucun -- \cmd{t.dubois} en était déjà membre} \\
     4 & \cmd{DS-Replication-Get-Changes} &
       Réplication de l'annuaire : \cmd{krbtgt} \\
     \bottomrule
@@ -580,7 +589,7 @@
     Le saut 3 est \textbf{redondant} : le script de construction plaçait
     déjà \cmd{t.dubois} dans le groupe cible. Nous l'avons découvert en
     lisant nos propres traces, pas en relisant notre intention. Nous le
-    présentons tel quel --- un audit qui ne sait pas trier ses propres
+    présentons tel quel -- un audit qui ne sait pas trier ses propres
     résultats ne vaut rien, et la chaîne reste exploitable en trois sauts.
   \end{block}
 \end{frame}
@@ -591,12 +600,12 @@
     \begin{column}{0.48\textwidth}
       \small
       Le compte \cmd{krbtgt} signe \textbf{tous} les tickets du domaine. Qui
-      détient son condensat forge un TGT arbitraire --- y compris pour un
+      détient son condensat forge un TGT arbitraire -- y compris pour un
       compte \textbf{qui n'existe pas}. Le ticket est accepté.
       \vspace{6pt}
 
       Changer le mot de passe d'un administrateur n'y change rien. Seule la
-      rotation de \cmd{krbtgt}, \textbf{deux fois}, le révoque --- en
+      rotation de \cmd{krbtgt}, \textbf{deux fois}, le révoque -- en
       invalidant au passage tous les tickets légitimes.
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -613,7 +622,7 @@
       \vspace{6pt}
       \footnotesize\color{ardoise}
       Nous l'avons gardé dans le rapport. \textbf{Un échec expliqué vaut
-      mieux qu'un succès arrangé} --- et celui-ci nous a appris une limite
+      mieux qu'un succès arrangé} -- et celui-ci nous a appris une limite
       que nous ne connaissions pas.
     \end{column}
   \end{columns}
@@ -624,7 +633,7 @@
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
       \small
-      \cmd{ms-DS-MachineAccountQuota} vaut \att{10} --- la valeur
+      \cmd{ms-DS-MachineAccountQuota} vaut \att{10} -- la valeur
       \textbf{par défaut}. Tout utilisateur peut créer dix comptes
       d'ordinateur.
       \vspace{6pt}
@@ -689,7 +698,7 @@
     \small
     \cmd{Test-Durcissement.ps1} évalue \textbf{20 contrôles} et exporte un
     CSV. Exécuté sur les deux états, le \emph{diff} des deux fichiers
-    constitue la preuve --- pas une affirmation, une mesure.
+    constitue la preuve -- pas une affirmation, une mesure.
   \end{block}
 \end{frame}
 
@@ -746,7 +755,7 @@
     \begin{minipage}{0.88\textwidth}
       \small
       Six configurations, chacune défendable prise isolément, suffisent à
-      conduire d'un compte sans privilège au contrôle d'un domaine ---
+      conduire d'un compte sans privilège au contrôle d'un domaine --
       \textbf{par deux chemins indépendants}, sans exploiter la moindre
       faille logicielle.
       \vspace{8pt}
