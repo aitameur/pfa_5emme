@@ -134,7 +134,12 @@ ECRAN_FILTRE=filtre_motdepasse
 trace '04-hashcat-resultats-dictionnaire' \
     hashcat -m "$MODE" "$HASHES" --show --potfile-path "$POTFILE"
 
-NB_APRES_DICO=$(grep -c ':' "$DOSSIER_PREUVES/04-hashcat-resultats-dictionnaire.txt" 2>/dev/null || echo 0)
+# grep -c ':' comptait AUSSI les six lignes d'en-tete de tracabilite que
+# trace ecrit en tete de chaque preuve (« # Preuve : », « # Date (UTC) : »...),
+# qui contiennent toutes un deux-points. Deux comptes casses etaient donc
+# annonces comme huit, et le bilan affichait une regression la ou l'attaque
+# ciblee avait progresse. On ne compte que les lignes de resultat.
+NB_APRES_DICO=$(grep -c '^\$krb5tgs\$' "$DOSSIER_PREUVES/04-hashcat-resultats-dictionnaire.txt" 2>/dev/null || echo 0)
 pause_demo
 
 # --------------------------------------------------------------------------
