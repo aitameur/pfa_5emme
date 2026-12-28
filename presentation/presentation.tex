@@ -1,0 +1,1104 @@
+% ════════════════════════════════════════════════════════════════════
+%  PFA 5eme annee — Sujet 2
+%  Advanced Active Directory Penetration Testing
+%  SOUTENANCE — support de presentation
+%
+%  Compilation :  .\build.ps1          (deux passes de pdflatex)
+%  NE PAS utiliser latexmk : MiKTeX le fournit en script Perl, et Perl
+%  n'est pas installe sur ce poste.
+%
+%  Duree visee : 20 minutes, 28 diapositives + annexes de secours.
+%  Le minutage par partie est indique dans les \note{} de section.
+%
+%  Identite visuelle reprise de la couverture du rapport : marine + or.
+%  Les captures viennent de ../evidence/ via \graphicspath : aucune image
+%  n'est dupliquee, la presentation et le rapport citent les memes preuves.
+% ════════════════════════════════════════════════════════════════════
+
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% ── Encodage et langue ──────────────────────────────────────────────
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[french]{babel}
+
+% ── Paquets ─────────────────────────────────────────────────────────
+\usepackage{graphicx}
+\graphicspath{{../rapport/images/}{../evidence/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{listings}
+
+% ── Palette, reprise de la couverture du rapport ────────────────────
+\definecolor{marine}{HTML}{1B2A4A}
+\definecolor{or}{HTML}{E8B931}
+\definecolor{ardoise}{HTML}{4D4D4D}
+\definecolor{gristres}{HTML}{F4F4F4}
+\definecolor{griscadre}{HTML}{D0D0D0}
+\definecolor{rouge}{HTML}{A33A3A}
+\definecolor{vert}{HTML}{2E6B4F}
+
+% ── Theme : construit a la main sur default ─────────────────────────
+% Aucun theme externe (metropolis, Fira...) : ils exigent des polices
+% absentes du poste et forceraient xelatex.
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{sections/subsections in toc}[square]
+
+\setbeamercolor{structure}{fg=marine}
+\setbeamercolor{frametitle}{fg=white, bg=marine}
+\setbeamercolor{title}{fg=marine}
+\setbeamercolor{section in toc}{fg=marine}
+\setbeamercolor{alerted text}{fg=rouge}
+\setbeamercolor{block title}{fg=white, bg=marine}
+\setbeamercolor{block body}{bg=gristres}
+\setbeamercolor{block title alerted}{fg=white, bg=rouge}
+\setbeamercolor{block body alerted}{bg=gristres}
+\setbeamercolor{block title example}{fg=white, bg=vert}
+\setbeamercolor{block body example}{bg=gristres}
+
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{title}{size=\LARGE, series=\bfseries}
+\setbeamerfont{block title}{size=\small, series=\bfseries}
+
+% Titre de diapositive : bandeau pleine largeur souligne d'or
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth, sep=0pt, leftskip=0.6cm, rightskip=0.6cm]{frametitle}%
+    \vspace{6pt}\insertframetitle\vspace{6pt}%
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  \textcolor{or}{\rule{\paperwidth}{2pt}}%
+}
+
+% Pied de page : titre court, partie, numero
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=0.55\paperwidth, ht=2.4ex, dp=1.2ex, leftskip=0.6cm]{}%
+      \usebeamerfont{date}\scriptsize\color{ardoise}%
+      Advanced Active Directory Penetration Testing%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=0.33\paperwidth, ht=2.4ex, dp=1.2ex]{}%
+      \usebeamerfont{date}\scriptsize\color{ardoise}\insertsectionhead%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=0.12\paperwidth, ht=2.4ex, dp=1.2ex, rightskip=0.6cm]{}%
+      \hfill\usebeamerfont{date}\scriptsize\color{ardoise}%
+      \insertframenumber{}/\inserttotalframenumber%
+    \end{beamercolorbox}%
+  }%
+}
+
+% ── Traces d'outils ─────────────────────────────────────────────────
+% Les sorties brutes sont en ASCII : pas de mappage d'accents a prevoir,
+% contrairement au rapport. breaklines est indispensable, une ligne de
+% hachage krb5tgs fait 1800 caracteres.
+\lstdefinestyle{trace}{
+  basicstyle=\ttfamily\tiny,
+  backgroundcolor=\color{gristres},
+  frame=single,
+  rulecolor=\color{griscadre},
+  framesep=4pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=4pt,
+  belowskip=4pt,
+}
+\lstset{style=trace}
+
+% ── Raccourcis ──────────────────────────────────────────────────────
+% Capture plein cadre, encadree, hauteur plafonnee pour ne jamais
+% deborder sur le pied de page.
+\newcommand{\capture}[2][0.98]{%
+  \begin{center}%
+    \setlength{\fboxsep}{0pt}%
+    \setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{griscadre}{white}{%
+      \includegraphics[width=#1\linewidth, height=0.62\textheight, keepaspectratio]{#2}}%
+  \end{center}%
+}
+
+\newcommand{\cmd}[1]{{\ttfamily\small\color{marine}#1}}
+\newcommand{\att}[1]{\textbf{\color{rouge}#1}}
+\newcommand{\ok}[1]{\textbf{\color{vert}#1}}
+
+% Diapositive de transition entre les parties
+\newcommand{\partie}[2]{%
+  \begingroup
+  \setbeamercolor{background canvas}{bg=marine}
+  \begin{frame}[plain]
+    \vfill
+    \begin{center}
+      {\color{or}\rule{0.25\textwidth}{1.5pt}}\\[14pt]
+      {\color{white}\Large\bfseries #1}\\[10pt]
+      {\color{or}\large #2}\\[14pt]
+      {\color{or}\rule{0.25\textwidth}{1.5pt}}
+    \end{center}
+    \vfill
+  \end{frame}
+  \endgroup
+}
+
+% ════════════════════════════════════════════════════════════════════
+\title{Advanced Active Directory Penetration Testing}
+\subtitle{Attaques et élévation de privilèges dans un domaine Windows}
+\author{Ayoub Ait Ameur \and El Mehdi El Bettal \and Salah Eddine Hamdi}
+\institute{EMSI \textbf{·} 5\textsuperscript{ème} année Ingénierie}
+\date{Année universitaire 2025 -- 2026}
+
+\begin{document}
+
+% ════════════════════════════════════════════════════════════════════
+%  OUVERTURE
+% ════════════════════════════════════════════════════════════════════
+
+% ── Page de titre, fond marine comme la couverture du rapport ───────
+\begingroup
+\setbeamercolor{background canvas}{bg=marine}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[white, opacity=0.04] (current page.south east) circle (5cm);
+    \fill[white, opacity=0.03] (current page.north west) circle (3.5cm);
+  \end{tikzpicture}
+
+  \centering
+  \vfill
+  {\color{white}\small\scshape Projet de Fin d'Année \textbf{·} Sujet 2}\\[12pt]
+
+  {\color{or}\rule{0.45\textwidth}{1pt}}\\[10pt]
+
+  {\color{white}\fontsize{20}{24}\selectfont\bfseries
+   Advanced Active Directory\\[4pt] Penetration Testing}\\[8pt]
+  {\color{or}\fontsize{13}{16}\selectfont\bfseries
+   Attaques et élévation de privilèges\\[2pt] dans un domaine Windows}\\[10pt]
+
+  {\color{or}\rule{0.45\textwidth}{1pt}}\\[14pt]
+
+  {\color{white}\small
+   \begin{tabular}{@{}>{\bfseries\color{or}}r l@{}}
+     Encadrant & M. Khalil Boukri \\[2pt]
+     Réalisé par & Ayoub Ait Ameur \\
+                 & El Mehdi El Bettal \\
+                 & Salah Eddine Hamdi \\
+   \end{tabular}}\\[12pt]
+
+  {\color{white}\scriptsize EMSI \textbf{·} Cybersécurité, Infrastructures \& Réseaux
+   \textbf{·} 2025/2026}
+  \vfill
+\end{frame}
+\endgroup
+
+% ── L'accroche ──────────────────────────────────────────────────────
+\begin{frame}{Le résultat, en une phrase}
+  \vfill
+  \begin{center}
+    \begin{minipage}{0.86\textwidth}
+      \centering
+      {\large À partir d'\textbf{un seul compte utilisateur standard},
+       sans le moindre privilège, nous obtenons le contrôle complet du
+       domaine en}\\[12pt]
+      {\color{marine}\fontsize{42}{48}\selectfont\bfseries 2 min 35 s}\\[12pt]
+      {\large et nous le faisons \textbf{par deux chemins indépendants}.}
+    \end{minipage}
+  \end{center}
+  \vfill
+
+  \begin{block}{Ce que cela veut dire}
+    \small
+    Aucune faille logicielle n'est exploitée. Aucun correctif Microsoft ne
+    manque. Tout repose sur des \textbf{configurations} que des
+    administrateurs ont posées volontairement, souvent pour de bonnes
+    raisons, et qui s'additionnent en un chemin vers « Domain Admin ».
+  \end{block}
+\end{frame}
+
+% ── Plan ────────────────────────────────────────────────────────────
+\begin{frame}{Déroulé}
+  \vfill
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item[\textbf{1.}] \textbf{Le laboratoire}\\
+          \small\color{ardoise} Architecture, méthode, les six
+          configurations vulnérables
+        \item[]
+        \item[\textbf{2.}] \textbf{L'intrusion}\\
+          \small\color{ardoise} Reconnaissance, Kerberos, deux voies
+          d'élévation, persistance
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item[\textbf{3.}] \textbf{Le durcissement}\\
+          \small\color{ardoise} Sept correctifs, comparaison avant/après,
+          détection
+        \item[]
+        \item[\textbf{4.}] \textbf{Bilan}\\
+          \small\color{ardoise} Livrables, limites, conclusion
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \vfill
+\end{frame}
+
+% ════════════════════════════════════════════════════════════════════
+\section{Le laboratoire}
+\partie{1. Le laboratoire}{Construire une cible crédible avant de l'attaquer}
+
+\begin{frame}{Objectif et périmètre}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{Ce que le sujet demande}
+        \small
+        \begin{itemize}
+          \item Monter un domaine Active Directory vulnérable
+          \item Analyser les possibilités d'\textbf{élévation de
+            privilèges} et de \textbf{mouvement latéral}
+          \item Identifier les \textbf{chemins d'attaque} vers les
+            privilèges élevés
+          \item Corriger, puis \textbf{comparer avant/après}
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{alertblock}{Le périmètre, strictement}
+        \small
+        Tout se déroule sur un segment \textbf{isolé}
+        \cmd{10.10.10.0/24}. Rien n'a jamais été pointé vers le réseau de
+        l'école, vers le réseau domestique, ni vers le moindre hôte
+        externe.
+      \end{alertblock}
+      \vspace{4pt}
+      \footnotesize\color{ardoise}
+      Ni framework de commande et contrôle, ni évasion d'antivirus :
+      exclus du périmètre et interdits par les conditions
+      d'utilisation du fournisseur.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{L'architecture déployée}
+  \begin{center}
+    \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{griscadre}{white}{%
+      \includegraphics[height=0.70\textheight, keepaspectratio]%
+        {01-architecture/architecture-aws.png}}
+  \end{center}
+  \vspace{-2pt}
+  \begin{center}
+    \footnotesize\color{ardoise}
+    Domaine \cmd{pfa.local} \textbf{·} DC01 \cmd{.10} (AD DS + DNS)
+    \textbf{·} WS01 \cmd{.20} \textbf{·} WS02 \cmd{.21}
+    \textbf{·} attaquant \cmd{.100}, non joint au domaine
+  \end{center}
+\end{frame}
+
+\begin{frame}{Deux environnements, trois écarts assumés}
+  \small
+  Le laboratoire a été \emph{conçu} pour VMware Workstation, puis
+  \emph{déployé} sur AWS EC2 --- 15,7 Go de RAM hôte ne suffisent pas à
+  faire tourner quatre machines simultanément.
+
+  \vspace{4pt}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}p{4.9cm} p{4.6cm} p{4.6cm}@{}}
+    \toprule
+    \textbf{Écart} & \textbf{Cause} & \textbf{Conséquence} \\
+    \midrule
+    Postes en Windows Server 2022 & AWS ne publie aucune image Windows
+      client & Aucune sur Kerberos et les ACL \\
+    WS02 en Server Core & Économie de RAM et de disque & Aucune
+      interface graphique \\
+    \att{Pas de diffusion ni de multidiffusion} & Le VPC AWS ne les
+      transporte pas & \att{Responder, mitm6 et l'empoisonnement ARP sont
+      impossibles} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{4pt}
+  \begin{block}{Pourquoi cela ne retire rien à la démonstration}
+    \small
+    Le Kerberoasting, l'AS-REP Roasting, l'abus d'ACL, BloodHound, le
+    DCSync et la délégation se comportent \textbf{à l'identique}. Les
+    trois attaques perdues relèvent de l'empoisonnement de résolution de
+    noms, qui n'est pas le sujet.
+  \end{block}
+\end{frame}
+
+\begin{frame}{La méthode : trois états, jamais mélangés}
+  \vspace{4pt}
+  \begin{center}
+  \resizebox{0.97\textwidth}{!}{%
+  \begin{tikzpicture}[
+      etat/.style={rectangle, rounded corners=2pt, draw=marine, line width=1pt,
+                   fill=gristres, minimum width=3.1cm, minimum height=1.25cm,
+                   align=center, font=\small},
+      fleche/.style={-{Stealth[length=3mm]}, line width=1pt, draw=ardoise}]
+    \node[etat] (sain) {\textbf{10-lab-sain}\\[2pt]\scriptsize annuaire
+      conforme\\\scriptsize aux bonnes pratiques};
+    \node[etat, right=2.8cm of sain, draw=rouge] (vuln)
+      {\textbf{20-vulnerable}\\[2pt]\scriptsize six configurations\\\scriptsize
+       dangereuses appliquées};
+    \node[etat, right=2.8cm of vuln, draw=vert] (corr)
+      {\textbf{30-corrige}\\[2pt]\scriptsize sept correctifs\\\scriptsize
+       appliqués};
+    \draw[fleche] (sain) -- node[above, font=\scriptsize\itshape] {6 scripts}
+      node[below, font=\tiny\ttfamily, text=marine] {Invoke-MakeVulnerable} (vuln);
+    \draw[fleche] (vuln) -- node[above, font=\scriptsize\itshape] {7 scripts}
+      node[below, font=\tiny\ttfamily, text=marine] {Invoke-Harden} (corr);
+    \draw[{Stealth[length=3mm]}-{Stealth[length=3mm]}, line width=1pt,
+          draw=or, dashed]
+      ([yshift=-1.25cm]vuln.south) -- ([yshift=-1.25cm]corr.south)
+      node[midway, below, font=\scriptsize, text=ardoise, align=center]
+      {la \textbf{même} campagne rejouée sur les deux états :\\
+       le diff \emph{est} la preuve avant/après};
+    \draw[draw=or, dashed, line width=1pt] (vuln.south) -- ([yshift=-1.25cm]vuln.south);
+    \draw[draw=or, dashed, line width=1pt] (corr.south) -- ([yshift=-1.25cm]corr.south);
+  \end{tikzpicture}}
+  \end{center}
+
+  \vspace{2pt}
+  \begin{block}{Le point qui fait la rigueur de la comparaison}
+    \small
+    Les attaques sont menées \textbf{à la main}, commande par commande ---
+    c'est ainsi qu'on les comprend et qu'on les défend. Mais la
+    \emph{comparaison} est rejouée par script, parce qu'une égalité stricte
+    des commandes vaut mieux qu'une démonstration : toute différence
+    observée vient alors du durcissement, et de rien d'autre.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Les six configurations vulnérables}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}c p{4.3cm} p{7.4cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Configuration} & \textbf{Pourquoi un administrateur la pose} \\
+    \midrule
+    1 & Comptes de service porteurs d'un SPN, mot de passe faible &
+      Un service doit s'authentifier ; le mot de passe est choisi par un
+      humain et jamais changé \\
+    2 & Pré-authentification Kerberos désactivée &
+      Compatibilité avec un équipement ancien ou un client non Windows \\
+    3 & ACL déléguées trop larges &
+      Déléguer le support de niveau 1 sans ouvrir « Domain Admins » \\
+    4 & Délégation contrainte avec transition de protocole &
+      Un serveur applicatif doit agir au nom de l'utilisateur \\
+    5 & Mot de passe dans une préférence de stratégie de groupe &
+      Déployer un compte local identique sur tout le parc \\
+    6 & \cmd{ms-DS-MachineAccountQuota} laissé à 10 &
+      Valeur \textbf{par défaut} de Microsoft : personne ne l'a « posée » \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{2pt}
+  \begin{block}{Le fil conducteur du projet}
+    \small
+    Aucune de ces six configurations n'est une erreur grossière. Chacune
+    répond à un besoin réel. C'est leur \textbf{accumulation} qui ouvre un
+    chemin --- et c'est précisément ce qu'un audit doit savoir voir.
+  \end{block}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════════════
+\section{L'intrusion}
+\partie{2. L'intrusion}{Du compte sans privilège au contrôle du domaine}
+
+\begin{frame}{L'hypothèse de départ}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Ce dont nous disposons}
+        \small
+        Un seul compte : \cmd{j.martin}, commercial, \textbf{aucun
+        privilège}, aucune appartenance remarquable.
+      \end{block}
+      \vspace{4pt}
+      \footnotesize
+      C'est le scénario le plus courant en intrusion réelle : un
+      hameçonnage réussi sur un employé quelconque. Nous ne nous donnons
+      pas ce compte par facilité --- nous nous le donnons parce que
+      \textbf{c'est le point de départ qu'il faut savoir défendre}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Ce que nous n'utilisons jamais}
+        \small
+        \begin{itemize}
+          \item Aucun mot de passe d'administrateur
+          \item Aucun accès à la console du contrôleur de domaine
+          \item Aucune faille logicielle, aucun correctif manquant
+          \item Aucune connaissance de l'annuaire au départ
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reconnaissance : l'écart qui résume tout}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \begin{center}\small\textbf{Sans aucun identifiant}\end{center}
+      \capture[1.0]{02-reconnaissance/A4-ldap-enumeration-anonyme.png}
+      \begin{center}\footnotesize\color{ardoise}
+        L'énumération anonyme est \ok{refusée}.
+      \end{center}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{center}\small\textbf{Avec \cmd{j.martin}}\end{center}
+      \capture[1.0]{02-reconnaissance/B2-liste-utilisateurs-31.png}
+      \begin{center}\footnotesize\color{ardoise}
+        \att{31 comptes}, leurs fonctions, leurs groupes.
+      \end{center}
+    \end{column}
+  \end{columns}
+  \vspace{2pt}
+  \begin{center}\small
+    Un compte utilisateur \emph{sans aucun privilège} suffit à cartographier
+    l'intégralité du domaine. C'est un comportement \textbf{normal} de
+    LDAP --- et c'est le premier résultat du projet.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Ce que la reconnaissance désigne comme cibles}
+  \small
+  Trois requêtes LDAP, trois listes de cibles pour la suite :
+  \vspace{4pt}
+  \begin{center}
+  \begin{tabular}{@{}p{4.9cm} p{4.0cm} p{5.0cm}@{}}
+    \toprule
+    \textbf{Ce qu'on cherche} & \textbf{Filtre} & \textbf{Ce qu'on trouve} \\
+    \midrule
+    Comptes porteurs d'un SPN &
+      \cmd{servicePrincipalName=*} &
+      \att{4 comptes de service} $\rightarrow$ Kerberoasting \\
+    Pré-authentification désactivée &
+      \cmd{UAC \& 0x400000} &
+      \att{3 comptes} $\rightarrow$ AS-REP Roasting \\
+    Délégations configurées &
+      \cmd{msDS-AllowedToDelegateTo} &
+      \att{1 compte} $\rightarrow$ abus de délégation \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{8pt}
+  \begin{block}{Le point à retenir}
+    \small
+    Ces trois requêtes sont \textbf{exactement} celles qu'un administrateur
+    devrait exécuter chaque mois sur son propre annuaire. L'attaquant et
+    l'auditeur posent la même question ; seul l'usage de la réponse diffère.
+  \end{block}
+\end{frame}
+
+\begin{frame}{AS-REP Roasting --- le principe}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \small
+      La pré-authentification Kerberos oblige le client à prouver qu'il
+      connaît le mot de passe \emph{avant} que le contrôleur ne réponde.
+      \vspace{6pt}
+
+      Quand elle est désactivée, le contrôleur répond à
+      \textbf{n'importe qui} par un bloc chiffré avec la clé dérivée du
+      mot de passe du compte.
+      \vspace{6pt}
+
+      En chiffrement \cmd{etype 23} (RC4-HMAC), cette clé \textbf{est} le
+      condensat NT du mot de passe. Il n'y a plus qu'à casser hors ligne,
+      sans aucun contact avec le domaine, sans verrouiller le compte.
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{alertblock}{Aucun identifiant requis}
+        \small
+        Cette attaque ne nécessite \textbf{même pas} le compte
+        \cmd{j.martin}. Il suffit de connaître le nom d'un compte
+        vulnérable --- et Kerberos permet de valider des noms
+        anonymement.
+      \end{alertblock}
+      \vspace{4pt}
+      \footnotesize\color{ardoise}
+      \cmd{hashcat -m 18200}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{AS-REP Roasting --- le résultat}
+  \capture{05-asrep/02-hashcat-4-resultat-2-sur-3.png}
+  \vspace{-2pt}
+  \begin{center}\small
+    \att{2 mots de passe sur 3} cassés avec un dictionnaire public.
+    Dont \cmd{l.fontaine}, qui devient notre \textbf{compte pivot}.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Kerberoasting --- et pourquoi le dictionnaire ne suffit pas}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \small
+      Tout utilisateur authentifié peut demander un ticket de service pour
+      n'importe quel SPN. Le ticket est chiffré avec la clé du compte de
+      service : même cassage hors ligne.
+      \vspace{8pt}
+
+      \begin{tabular}{@{}l r@{}}
+        \toprule
+        \textbf{Passe} & \textbf{Résultat} \\
+        \midrule
+        Dictionnaire seul & 2 / 4 \\
+        \att{Hybride} \cmd{?d?d?d?d?s} & \att{3 / 4} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{8pt}
+
+      \footnotesize
+      Le quatrième compte résiste : son mot de passe est long et
+      aléatoire. \textbf{C'est la preuve que le correctif fonctionne} ---
+      et il est déjà dans le laboratoire.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \capture[1.0]{04-kerberoasting/05-hashcat-show-3-mots-de-passe.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{BloodHound : voir le domaine comme un graphe}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      Les droits d'Active Directory ne forment pas une liste : ils forment
+      un \textbf{graphe orienté}. Un droit anodin, composé avec un autre
+      droit anodin, produit un chemin.
+      \vspace{8pt}
+
+      BloodHound collecte l'annuaire avec le compte pivot, puis calcule les
+      chemins vers « Domain Admins ».
+      \vspace{8pt}
+
+      \begin{block}{Ce que le graphe révèle}
+        \small
+        Deux chemins \textbf{indépendants} partent de \cmd{l.fontaine}.
+        Les fermer tous les deux demande deux correctifs différents.
+      \end{block}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \capture[1.0]{03-bloodhound/01-collecte-bloodhound-ce.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Deux voies, un seul secret}
+  \begin{center}
+  \resizebox{0.97\textwidth}{!}{%
+  \begin{tikzpicture}[
+      n/.style={rectangle, rounded corners=2pt, draw=ardoise, fill=gristres,
+                minimum height=0.85cm, align=center, font=\scriptsize,
+                inner sep=4pt},
+      cible/.style={n, draw=rouge, line width=1pt, fill=white},
+      f/.style={-{Stealth[length=2.6mm]}, line width=0.9pt, draw=ardoise}]
+
+    \node[n] (jm) {\textbf{j.martin}\\aucun privilège};
+    \node[n, right=1.2cm of jm] (lf) {\textbf{l.fontaine}\\compte pivot};
+
+    \node[n, above right=0.4cm and 1.4cm of lf] (sw) {\textbf{svc\_web}\\délégation};
+    \node[n, below right=0.4cm and 1.4cm of lf] (gh) {\textbf{GG\_Helpdesk}\\GenericAll};
+
+    \node[n, right=1.3cm of sw] (s4u) {S4U2Self\\+ S4U2Proxy\\\textit{Administrator}};
+    \node[n, right=1.3cm of gh] (acl) {réinitialisation\\+ WriteDacl};
+
+    \node[cible, right=1.3cm of $(s4u)!0.5!(acl)$] (krb)
+      {\textbf{DCSync}\\\cmd{krbtgt}};
+
+    \draw[f] (jm) -- node[above, font=\tiny] {AS-REP} (lf);
+    \draw[f] (lf) -- node[above left, font=\tiny, inner sep=1pt] {Kerberoasting} (sw);
+    \draw[f] (lf) -- node[below left, font=\tiny, inner sep=1pt] {ACL} (gh);
+    \draw[f] (sw) -- (s4u);
+    \draw[f] (gh) -- (acl);
+    \draw[f] (s4u) -- (krb);
+    \draw[f] (acl) -- (krb);
+
+    \node[font=\scriptsize\bfseries, text=marine, above=0.12cm of sw.north]
+      {Voie 1 : délégation};
+    \node[font=\scriptsize\bfseries, text=marine, below=0.12cm of acl.south]
+      {Voie 2 : chaîne d'ACL};
+  \end{tikzpicture}}
+  \end{center}
+
+  \begin{block}{Pourquoi deux voies, et pas une}
+    \small
+    Les deux aboutissent au \textbf{même} condensat du compte
+    \cmd{krbtgt} --- le secret qui signe tous les tickets du domaine. Un
+    correctif qui ne ferme qu'une voie ne protège de rien. C'est l'argument
+    central du chapitre sur le durcissement.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Voie 1 --- délégation contrainte avec transition de protocole}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \small
+      \cmd{svc\_web} est autorisé à se faire passer pour un utilisateur
+      auprès d'un service donné. Avec la \textbf{transition de protocole},
+      il peut le faire \emph{sans} que l'utilisateur se soit authentifié.
+      \vspace{6pt}
+
+      Trois commandes suffisent :
+      \begin{enumerate}\small
+        \item obtenir un TGT pour \cmd{svc\_web}
+        \item demander un ticket de service \textbf{au nom
+          d'\cmd{Administrator}}
+        \item s'en servir pour répliquer l'annuaire
+      \end{enumerate}
+      \vspace{6pt}
+      \footnotesize\color{ardoise}
+      Le domaine n'a rien à refuser : chaque étape est conforme au
+      protocole.
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \capture[1.0]{06-acl/03-dcsync-krbtgt.png}
+      \begin{center}\footnotesize\color{ardoise}
+        Le condensat de \cmd{krbtgt}, extrait par réplication.
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Voie 2 --- la chaîne d'ACL, et ce qu'elle nous a appris}
+  \small
+  Quatre sauts conçus, dont un qui \textbf{n'en est pas un} :
+  \vspace{4pt}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}c p{6.0cm} p{6.6cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Droit abusé} & \textbf{Effet réel} \\
+    \midrule
+    1 & \cmd{GenericAll} sur \cmd{GG\_Helpdesk} &
+      Le contrôle total d'un groupe \emph{équivaut} à l'appartenance \\
+    2 & \cmd{ForceChangePassword} sur \cmd{t.dubois} &
+      Mot de passe réinitialisé, sans connaître l'ancien \\
+    3 & \cmd{WriteDacl} sur \cmd{GG\_IT\_Admins} &
+      \att{Aucun --- \cmd{t.dubois} en était déjà membre} \\
+    4 & \cmd{DS-Replication-Get-Changes} &
+      Réplication de l'annuaire : \cmd{krbtgt} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{2pt}
+  \begin{block}{Un constat d'audit que nous assumons}
+    \small
+    Le saut 3 est \textbf{redondant} : le script de construction plaçait
+    déjà \cmd{t.dubois} dans le groupe cible. Nous l'avons découvert en
+    lisant nos propres traces, pas en relisant notre intention. Nous le
+    présentons tel quel --- un audit qui ne sait pas trier ses propres
+    résultats ne vaut rien, et la chaîne reste exploitable en trois sauts.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Persistance : le Golden Ticket, et sa limite}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \small
+      Avec le condensat de \cmd{krbtgt}, on forge un TGT arbitraire :
+      n'importe quel utilisateur, n'importe quels groupes, y compris un
+      compte \textbf{qui n'existe pas}.
+      \vspace{6pt}
+
+      Le ticket est accepté. La réplication fonctionne. Le changement du
+      mot de passe d'un administrateur n'y change rien --- seule la
+      rotation de \cmd{krbtgt}, \emph{deux fois}, révoque ce ticket.
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{Ce qui n'a pas fonctionné}
+        \small
+        Le même ticket forgé \textbf{échoue} sur S4U2Self, avec
+        \cmd{KDC\_ERR\_TGT\_REVOKED}.
+        \vspace{4pt}
+
+        Cause : la validation \cmd{PAC\_REQUESTOR}, introduite par
+        Microsoft en novembre 2022. Le contrôleur vérifie que le compte
+        existe \emph{réellement} dans l'annuaire.
+      \end{alertblock}
+      \vspace{4pt}
+      \footnotesize\color{ardoise}
+      Nous l'avons gardé dans le rapport. Un échec expliqué vaut mieux
+      qu'un succès arrangé.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Mouvement latéral : RBCD vers WS02}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \small
+      \cmd{ms-DS-MachineAccountQuota} vaut \att{10} --- la valeur
+      \textbf{par défaut}. Tout utilisateur du domaine peut donc créer
+      jusqu'à dix comptes d'ordinateur.
+      \vspace{6pt}
+
+      \begin{enumerate}\small
+        \item Créer un compte machine \cmd{EVIL\$}
+        \item Écrire \cmd{msDS-AllowedToActOnBehalf\-OfOtherIdentity} sur WS02
+        \item Demander un ticket \cmd{CIFS} au nom d'\cmd{Administrator}
+        \item Extraire les secrets locaux de WS02
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \capture[1.0]{07-lateral/07-secretsdump-ws02-et-sid-evil.png}
+      \begin{center}\footnotesize\color{ardoise}
+        Contrôle complet de WS02, depuis un compte créé par nous-mêmes.
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{La campagne, vue d'ensemble}
+  \small
+  Huit phases, rejouables à l'identique, chacune produisant sa trace
+  horodatée. Aucune ne code un identifiant en dur : chacune \textbf{écrit}
+  ce qu'elle a extrait, les suivantes le \textbf{lisent}.
+  \vspace{4pt}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}c p{6.2cm} c p{3.6cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Phase} & \textbf{État} & \textbf{Butin produit} \\
+    \midrule
+    1 & Reconnaissance                       & \ok{RÉUSSIE} & liste des comptes \\
+    2 & AS-REP Roasting                      & \ok{RÉUSSIE} & \cmd{l.fontaine} \\
+    3 & Kerberoasting                        & \ok{RÉUSSIE} & \cmd{svc\_web} \\
+    4 & Délégation contrainte (voie 1)       & \ok{RÉUSSIE} & \cmd{krbtgt} \\
+    5 & Chaîne d'ACL vers DCSync (voie 2)    & \ok{RÉUSSIE} & \cmd{krbtgt} \\
+    6 & Golden Ticket                        & \ok{RÉUSSIE} & ticket forgé \\
+    7 & Mouvement latéral RBCD               & \ok{RÉUSSIE} & secrets de WS02 \\
+    8 & Cartographie BloodHound              & \ok{RÉUSSIE} & graphe complet \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{4pt}
+  \begin{center}\small
+    \textbf{8 / 8 --- 2 min 35 s} sur l'état \cmd{20-vulnerable}.
+  \end{center}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════════════
+\section{Le durcissement}
+\partie{3. Le durcissement}{Fermer les chemins, puis le prouver}
+
+\begin{frame}{Sept correctifs, et le raisonnement derrière chacun}
+  \vspace{2pt}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}c p{4.5cm} p{7.6cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Correctif} & \textbf{Pourquoi celui-là} \\
+    \midrule
+    1 & Comptes de service : mot de passe long, AES imposé &
+      On ne peut pas empêcher la demande de ticket ; on rend le cassage
+      hors ligne non rentable \\
+    2 & Pré-authentification réactivée &
+      Supprime la réponse chiffrée offerte à un inconnu \\
+    3 & ACL déléguées resserrées &
+      Déléguer une \emph{action}, pas un \emph{contrôle total} \\
+    4 & Délégations supprimées ou contraintes &
+      Interdire la transition de protocole \\
+    5 & Préférence de stratégie de groupe purgée &
+      Le secret n'a rien à faire dans un fichier lisible par tous \\
+    6 & \cmd{MachineAccountQuota} à 0 &
+      Créer un compte machine est un acte d'administration \\
+    7 & Journalisation et audit activés &
+      Un chemin fermé peut être rouvert ; il faut le voir \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{6pt}
+  \begin{block}{Vérification automatisée}
+    \small
+    \cmd{Test-Durcissement.ps1} évalue \textbf{20 contrôles} et exporte un
+    CSV. Exécuté sur les deux états, le \emph{diff} des deux fichiers
+    constitue la preuve du durcissement --- pas une affirmation, une mesure.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Comparaison avant/après}
+  \vspace{2pt}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}p{4.3cm} p{4.3cm} p{4.6cm}@{}}
+    \toprule
+    \textbf{Attaque rejouée} & \textbf{État vulnérable} & \textbf{État corrigé} \\
+    \midrule
+    AS-REP Roasting      & 3 réponses, 2 cassées     & \textit{à mesurer} \\
+    Kerberoasting        & 4 tickets, 3 cassés       & \textit{à mesurer} \\
+    Abus de délégation   & Compromission totale      & \textit{à mesurer} \\
+    Chaîne d'ACL         & Compromission totale      & \textit{à mesurer} \\
+    Mouvement latéral    & Contrôle d'un poste       & \textit{à mesurer} \\
+    Ticket forgé         & Persistance établie       & \textit{à mesurer} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{8pt}
+  \begin{block}{Ce que « rompue » veut dire, et pourquoi le mot compte}
+    \small
+    Une phase privée de son prérequis ne « échoue » pas : elle \textbf{ne
+    peut pas démarrer}. Le script le dit explicitement et nomme le maillon
+    manquant. C'est cela qui appartient au tableau --- le correctif n'a pas
+    rendu l'attaque difficile, il l'a rendue \textbf{sans objet}.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Détection : chercher la conjonction, pas l'événement rare}
+  \small
+  Chaque étape de la campagne laisse une trace. \textbf{Aucune n'est
+  anormale en elle-même.}
+  \vspace{4pt}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}c p{4.6cm} p{7.6cm}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Action tracée} & \textbf{Pourquoi elle passe inaperçue} \\
+    \midrule
+    4728 & Ajout à un groupe global & Identique à un ajout légitime par un administrateur \\
+    4724 & Réinitialisation de mot de passe & Identique à un dépannage de support \\
+    4769 & Demande de ticket de service & Des milliers par jour en fonctionnement normal \\
+    4662 & Accès à un objet d'annuaire & La réplication légitime en génère en permanence \\
+    5136 & Modification d'attribut & Volume élevé, rarement surveillé \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{6pt}
+  \begin{block}{L'angle qui fonctionne}
+    \small
+    Trois corrélations auraient levé l'alerte, et aucune ne repose sur un
+    événement exceptionnel :
+    une \textbf{réinitialisation} visant un compte privilégié, demandée par
+    un compte non privilégié ;
+    une \textbf{demande de ticket} portant un nom absent de l'annuaire ;
+    une \textbf{requête de réplication} venant d'une adresse qui n'est pas
+    un contrôleur de domaine.
+  \end{block}
+\end{frame}
+
+% ════════════════════════════════════════════════════════════════════
+\section{Bilan}
+\partie{4. Bilan}{Ce que le projet produit, et ce qu'il ne prétend pas}
+
+\begin{frame}{Ce que le projet livre}
+  \vspace{2pt}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}c p{5.6cm} p{6.4cm}@{}}
+    \toprule
+    \textbf{\#} & \textbf{Livrable} & \textbf{Forme} \\
+    \midrule
+    1 & Rapport LaTeX & PDF, 8 chapitres, 55 captures citées \\
+    2 & Documentation technique & \cmd{evidence/}, une sortie brute
+        horodatée par commande \\
+    3 & Sources et scripts & Terraform, 20+ scripts PowerShell et bash,
+        laboratoire reproductible de zéro \\
+    4 & Présentation & ce support \\
+    5 & Démonstration vidéo & 2 minutes, montage automatisé \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \vspace{8pt}
+  \begin{block}{Une exigence que nous nous sommes imposée}
+    \small
+    Toute action faite à la souris devait finir en script. Un laboratoire
+    qui ne se reconstruit pas n'est pas un laboratoire : c'est un souvenir.
+    Chaque preuve porte la commande exacte, la sortie non éditée,
+    l'horodatage et l'état du laboratoire dont elle provient.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Limites, et ce que nous ne prétendons pas}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Les limites assumées}
+        \small
+        \begin{itemize}
+          \item Domaine unique, \textbf{sans forêt} ni relation
+            d'approbation
+          \item Pas d'autorité de certification : les attaques ADCS
+            restent théoriques ici
+          \item Pas d'empoisonnement de résolution de noms sur AWS
+          \item Cassage \textbf{sans carte graphique} : les durées ne sont
+            pas représentatives
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Ce que nous avons appris à faire}
+        \small
+        \begin{itemize}
+          \item \textbf{Trier} : la majorité de ce qu'un outil remonte
+            n'est pas une vulnérabilité
+          \item \textbf{Douter d'un seul outil} : une attaque déclarée
+            échouée par l'un a réussi avec l'autre
+          \item \textbf{Mesurer plutôt qu'affirmer} : d'où les 20
+            contrôles et les deux CSV
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conclusion}
+  \vfill
+  \begin{center}
+    \begin{minipage}{0.88\textwidth}
+      \small
+      Six configurations, chacune défendable prise isolément, suffisent à
+      conduire d'un compte sans privilège au contrôle d'un domaine ---
+      \textbf{par deux chemins indépendants}, sans exploiter la moindre
+      faille logicielle.
+      \vspace{10pt}
+
+      Le travail ne consistait pas à trouver une faille. Il consistait à
+      \textbf{rendre un chemin visible}, puis à prouver qu'il est fermé.
+      \vspace{10pt}
+
+      C'est exactement ce que fait un audit Active Directory : il ne
+      cherche pas ce qui est cassé, il cherche ce qui est
+      \emph{composable}.
+    \end{minipage}
+  \end{center}
+  \vfill
+\end{frame}
+
+\begingroup
+\setbeamercolor{background canvas}{bg=marine}
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{or}\rule{0.25\textwidth}{1.5pt}}\\[16pt]
+    {\color{white}\Large\bfseries Merci de votre attention}\\[12pt]
+    {\color{or}\large Questions}\\[16pt]
+    {\color{or}\rule{0.25\textwidth}{1.5pt}}
+  \end{center}
+  \vfill
+\end{frame}
+\endgroup
+
+% ════════════════════════════════════════════════════════════════════
+%  ANNEXES — diapositives de secours, appelées seulement si le jury pose
+%  la question. Elles sont hors du compteur de la soutenance.
+% ════════════════════════════════════════════════════════════════════
+\appendix
+
+\partie{Annexes}{Diapositives de secours}
+
+\begin{frame}{Annexe --- pourquoi RC4 et non AES}
+  \small
+  Le type de chiffrement d'un ticket Kerberos est choisi par le contrôleur
+  selon l'attribut \cmd{msDS-SupportedEncryptionTypes} du compte ciblé.
+  \vspace{6pt}
+  \begin{center}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Type} & \textbf{Clé dérivée} & \textbf{Mode hashcat} \\
+    \midrule
+    \cmd{etype 23} (RC4-HMAC) & \att{le condensat NT lui-même} & 18200 / 13100 \\
+    \cmd{etype 18} (AES256)   & PBKDF2, 4096 itérations, salée & 19700 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{6pt}
+  En RC4, aucune dérivation coûteuse ne protège le mot de passe : la clé
+  \emph{est} le condensat. En AES256, la dérivation salée ralentit le
+  cassage de plusieurs ordres de grandeur. \textbf{Imposer AES est le
+  premier correctif} du scénario 1, et il ne coûte rien.
+\end{frame}
+
+\begin{frame}{Annexe --- le compte de départ est-il une facilité ?}
+  \small
+  \begin{block}{La question}
+    « Vous vous donnez \cmd{j.martin} : n'est-ce pas tricher ? »
+  \end{block}
+  \vspace{4pt}
+  Non, et pour trois raisons :
+  \begin{enumerate}\small
+    \item C'est l'\textbf{hypothèse de départ explicite} du scénario : un
+      hameçonnage a réussi. C'est le cas de figure le plus fréquent en
+      intrusion réelle.
+    \item L'AS-REP Roasting, \textbf{première} attaque de la chaîne, ne
+      nécessite \emph{aucun} identifiant. Nous aurions pu démarrer sans
+      \cmd{j.martin}.
+    \item Le résultat intéressant n'est pas « nous sommes entrés ». C'est
+      « \textbf{un compte sans aucun privilège suffit} » --- et cela
+      n'aurait aucun sens à démontrer en partant d'un compte privilégié.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Annexe --- un défaut trouvé dans notre propre outillage}
+  \small
+  Chaque phase du script prévoit une branche « l'attaque a été bloquée »,
+  destinée à l'état corrigé. Dans \textbf{cinq} d'entre elles, cette
+  branche rendait le code de sortie \cmd{0} --- que l'orchestrateur traduit
+  par \ok{RÉUSSIE}.
+  \vspace{6pt}
+
+  \begin{alertblock}{La conséquence}
+    \small
+    Sur l'état corrigé, le tableau comparatif aurait affiché le
+    durcissement comme \textbf{inefficace là précisément où il
+    fonctionne} --- dans le tableau même qui constitue le résultat du
+    chapitre.
+  \end{alertblock}
+  \vspace{6pt}
+
+  Onze occurrences corrigées. La convention est désormais inscrite
+  \textbf{sur l'instruction qui interprète les codes}, et non dans un
+  commentaire d'en-tête : une seule source de vérité.
+  \vspace{4pt}
+
+  \footnotesize\color{ardoise}
+  Nous le mentionnons parce qu'un outil de mesure non vérifié ne mesure
+  rien.
+\end{frame}
+
+\begin{frame}{Annexe --- reproduire le laboratoire}
+  \small
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}p{4.4cm} p{9.8cm}@{}}
+    \toprule
+    \textbf{Étape} & \textbf{Commande} \\
+    \midrule
+    Infrastructure & \cmd{terraform apply} (VPC, 4 instances, groupes de sécurité) \\
+    Promotion du domaine & \cmd{scripts/00-infra/} --- AD DS, DNS, jonction, pare-feu \\
+    Annuaire sain & \cmd{scripts/01-build-ad.ps1} \\
+    Vulnérabilités & \cmd{scripts/02-vulnerable/Invoke-MakeVulnerable.ps1} \\
+    Campagne d'attaque & \cmd{scripts/03-attaques/campagne-complete.sh} \\
+    Durcissement & \cmd{scripts/04-durcissement/Invoke-Harden.ps1} \\
+    Vérification & \cmd{scripts/04-durcissement/Test-Durcissement.ps1} \\
+    Vidéo & \cmd{scripts/05-video/} --- enregistrement et montage \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{2pt}
+  \begin{center}\small
+    Chaque script est \textbf{idempotent} : le relancer sur un état déjà
+    appliqué ne casse rien.
+  \end{center}
+\end{frame}
+
+\end{document}

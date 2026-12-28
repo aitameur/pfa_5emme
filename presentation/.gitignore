@@ -1,0 +1,11 @@
+# Fichiers intermediaires de pdflatex / beamer
+*.aux
+*.log
+*.toc
+*.out
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
