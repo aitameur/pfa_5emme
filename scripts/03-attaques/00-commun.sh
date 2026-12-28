@@ -42,7 +42,25 @@ RACINE_PREUVES="${RACINE_PREUVES:-$HOME/evidence}"
 _c_ok=$'\033[32m'; _c_warn=$'\033[33m'; _c_err=$'\033[31m'
 _c_info=$'\033[36m'; _c_vuln=$'\033[35m'; _c_off=$'\033[0m'
 
+# File d'attente des etapes muettes du mode video. Une etape qui n'affiche
+# rien n'a pas besoin d'une ligne a elle : elle s'accumule ici, et le prochain
+# affichage reel vide la file en UNE ligne. Declaree avant log(), qui la vide.
+_muettes=''
+_muettes_n=0
+
+# _vider_muettes -- n'utilise jamais log(), qui l'appelle : recursion.
+_vider_muettes() {
+    [ "$_muettes_n" -eq 0 ] && return 0
+    local texte="  ${_muettes_n} etapes tracees :${_muettes}"
+    local l="${LARGEUR_ECRAN:-118}"
+    [ "${#texte}" -gt "$l" ] && texte="${texte:0:$((l - 3))}..."
+    printf '%s%s%s\n' "$_c_info" "$texte" "$_c_off"
+    _muettes=''
+    _muettes_n=0
+}
+
 log() {
+    _vider_muettes
     local niveau="${2:-INFO}" couleur="$_c_info"
     case "$niveau" in
         OK)   couleur="$_c_ok"   ;;
@@ -213,6 +231,9 @@ trace() {
         # La commande est tronquee elle aussi : un ldapsearch avec son filtre
         # et ses attributs depasse 300 caracteres, soit trois lignes repliees
         # pour la seule annonce. Voir le point 2 de la section « ecran ».
+        # La file d'attente se vide AVANT l'annonce, sinon le groupe des etapes
+        # muettes s'affiche apres la commande qu'elles precedent.
+        _vider_muettes
         printf '%s$%s %s\n' "$_c_info" "$_c_off" "$(_tronquer "$LARGEUR_ECRAN" "$*")"
         if [ -n "$ECRAN_FILTRE" ]; then
             "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier" "$limite"
@@ -232,7 +253,24 @@ trace() {
         echo "# Code de retour : $code"
     } >> "$fichier"
 
-    if [ $code -eq 0 ]; then
+    # Le fichier de preuve s'appelle TOUJOURS <nom>.txt. L'afficher repetait
+    # le nom de l'etape une seconde fois dans la meme ligne, pour une
+    # trentaine de caracteres de bruit, seize fois par phase. En mode video on
+    # ne l'affiche plus : le dossier du chapitre est annonce une fois au debut.
+    if [ "$MODE_VIDEO" = '1' ]; then
+        if [ "$cle" != '1' ]; then
+            # Etape muette : elle ne prend pas une ligne, elle rejoint la file
+            # que le prochain affichage reel videra en une seule ligne.
+            local tag="${nom%%-*}"
+            if [ "$code" -ne 0 ]; then tag="${tag}!"; fi
+            _muettes="$_muettes $tag"
+            _muettes_n=$((_muettes_n + 1))
+        elif [ $code -eq 0 ]; then
+            log "$nom" OK
+        else
+            log "$nom (code $code, conserve)" WARN
+        fi
+    elif [ $code -eq 0 ]; then
         log "$nom -> $(basename "$fichier")" OK
     else
         log "$nom -> $(basename "$fichier") (code $code, conserve)" WARN
@@ -413,6 +451,7 @@ MODE_DEMO="${MODE_DEMO:-0}"
 PAUSE_DEMO="${PAUSE_DEMO:-1}"
 
 banniere() {
+    _vider_muettes
     [ "$MODE_DEMO" = '1' ] || { log "=== $1 ==="; return; }
     local titre="$1" ligne
     ligne=$(printf '%.0s=' $(seq 1 72))
@@ -425,11 +464,13 @@ banniere() {
 # En mode demo, affiche l'interpretation du resultat : c'est ce qui transforme
 # un defilement de sortie brute en demonstration comprehensible a l'ecran.
 ce_que_ca_prouve() {
+    _vider_muettes
     [ "$MODE_DEMO" = '1' ] || return 0
     printf '\n%s  -> %s%s\n' "$_c_ok" "$*" "$_c_off"
 }
 
 pause_demo() {
+    _vider_muettes
     [ "$MODE_DEMO" = '1' ] && [ "$PAUSE_DEMO" = '1' ] || return 0
     printf '\n%s  [Entree pour continuer]%s ' "$_c_info" "$_c_off"
     read -r _
