@@ -1,22 +1,23 @@
-% ════════════════════════════════════════════════════════════════════
-%  PARTIE 2 — L'INTRUSION
+% ═════════════════════════════════════════════════════════════════════
+%  ANNEXES — diapositives de secours, hors du support de 15 pages
 %
-%  Structure : SEPT SERIES DE CINQ DIAPOSITIVES, une par attaque.
+%  Elles ne sont compilees que si \annexestrue est pose dans
+%  presentation.tex. Par defaut le PDF fait 15 pages, comme demande.
 %
-%  Pourquoi cinq et pas une. Une sortie de terminal posee sur une
-%  demi-colonne est illisible au videoprojecteur : les caracteres tombent
-%  sous la taille utile des que la salle depasse trois rangs. Chaque preuve
-%  a donc sa propre diapositive, en pleine largeur, avec au-dessus la
-%  commande exacte qui l'a produite et en dessous ce qu'elle montre.
+%  Deux familles :
 %
-%  Le gabarit d'une serie :
-%    1. le principe      — pourquoi le protocole le permet, sans capture
-%    2-4. trois preuves  — commande, sortie brute pleine largeur, lecture
-%    5. le bilan         — ce que cela prouve, et le correctif qui ferme
+%   1. SEPT SERIES DE CINQ, une par attaque. Gabarit constant :
+%        [1/5] le principe    — pourquoi le protocole le permet
+%        [2-4/5] trois preuves — commande exacte, sortie brute, lecture
+%        [5/5] le bilan       — ce que cela prouve, et le correctif
+%      C'est la que vont les captures en pleine largeur : une sortie de
+%      terminal sur une demi-colonne est illisible au videoprojecteur.
 %
-%  La macro \pas{n}{titre} affiche le reperage [n/5] : le jury sait
-%  toujours ou il en est dans la serie en cours.
-% ════════════════════════════════════════════════════════════════════
+%   2. QUATRE REPONSES AUX QUESTIONS PREVISIBLES du jury.
+%
+%  Usage en soutenance : le jury demande « montrez-nous le Kerberoasting
+%  en detail » — la diapositive existe deja, il suffit d'y aller.
+% ═════════════════════════════════════════════════════════════════════
 
 \begin{frame}{L'hypothèse de départ}
   \begin{columns}[T]
@@ -612,31 +613,99 @@
 
 % ──────────────────────────────────────────────────────────────────
 
-\begin{frame}{La campagne, vue d'ensemble}
+% ── Reponses aux questions previsibles du jury ──
+
+\begin{frame}{Annexe --- pourquoi RC4 et non AES}
   \small
-  Huit phases, rejouables à l'identique, chacune produisant sa trace
-  horodatée. Aucune ne code un identifiant en dur : chacune \textbf{écrit}
-  ce qu'elle a extrait, les suivantes le \textbf{lisent}.
-  \vspace{4pt}
+  Le type de chiffrement d'un ticket Kerberos est choisi par le contrôleur
+  selon l'attribut \cmd{msDS-SupportedEncryptionTypes} du compte ciblé.
+  \vspace{6pt}
   \begin{center}
-  \scriptsize
-  \begin{tabular}{@{}c p{6.2cm} c p{3.6cm}@{}}
+  \begin{tabular}{@{}l l l@{}}
     \toprule
-    \textbf{\#} & \textbf{Phase} & \textbf{État} & \textbf{Butin produit} \\
+    \textbf{Type} & \textbf{Clé dérivée} & \textbf{Mode hashcat} \\
     \midrule
-    1 & Reconnaissance                       & \ok{RÉUSSIE} & liste des comptes \\
-    2 & AS-REP Roasting                      & \ok{RÉUSSIE} & \cmd{l.fontaine} \\
-    3 & Kerberoasting                        & \ok{RÉUSSIE} & \cmd{svc\_web} \\
-    4 & Délégation contrainte (voie 1)       & \ok{RÉUSSIE} & \cmd{krbtgt} \\
-    5 & Chaîne d'ACL vers DCSync (voie 2)    & \ok{RÉUSSIE} & \cmd{krbtgt} \\
-    6 & Golden Ticket                        & \ok{RÉUSSIE} & ticket forgé \\
-    7 & Mouvement latéral RBCD               & \ok{RÉUSSIE} & secrets de WS02 \\
-    8 & Cartographie BloodHound              & \ok{RÉUSSIE} & graphe complet \\
+    \cmd{etype 23} (RC4-HMAC) & \att{le condensat NT lui-même} & 18200 / 13100 \\
+    \cmd{etype 18} (AES256)   & PBKDF2, 4096 itérations, salée & 19700 \\
     \bottomrule
   \end{tabular}
   \end{center}
+  \vspace{6pt}
+  En RC4, aucune dérivation coûteuse ne protège le mot de passe : la clé
+  \emph{est} le condensat. En AES256, la dérivation salée ralentit le
+  cassage de plusieurs ordres de grandeur. \textbf{Imposer AES est le
+  premier correctif} du scénario 1, et il ne coûte rien.
+\end{frame}
+
+\begin{frame}{Annexe --- le compte de départ est-il une facilité ?}
+  \small
+  \begin{block}{La question}
+    « Vous vous donnez \cmd{j.martin} : n'est-ce pas tricher ? »
+  \end{block}
   \vspace{4pt}
+  Non, et pour trois raisons :
+  \begin{enumerate}\small
+    \item C'est l'\textbf{hypothèse de départ explicite} du scénario : un
+      hameçonnage a réussi. C'est le cas de figure le plus fréquent en
+      intrusion réelle.
+    \item L'AS-REP Roasting, \textbf{première} attaque de la chaîne, ne
+      nécessite \emph{aucun} identifiant. Nous aurions pu démarrer sans
+      \cmd{j.martin}.
+    \item Le résultat intéressant n'est pas « nous sommes entrés ». C'est
+      « \textbf{un compte sans aucun privilège suffit} » --- et cela
+      n'aurait aucun sens à démontrer en partant d'un compte privilégié.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Annexe --- un défaut trouvé dans notre propre outillage}
+  \small
+  Chaque phase du script prévoit une branche « l'attaque a été bloquée »,
+  destinée à l'état corrigé. Dans \textbf{cinq} d'entre elles, cette
+  branche rendait le code de sortie \cmd{0} --- que l'orchestrateur traduit
+  par \ok{RÉUSSIE}.
+  \vspace{6pt}
+
+  \begin{alertblock}{La conséquence}
+    \small
+    Sur l'état corrigé, le tableau comparatif aurait affiché le
+    durcissement comme \textbf{inefficace là précisément où il
+    fonctionne} --- dans le tableau même qui constitue le résultat du
+    chapitre.
+  \end{alertblock}
+  \vspace{6pt}
+
+  Onze occurrences corrigées. La convention est désormais inscrite
+  \textbf{sur l'instruction qui interprète les codes}, et non dans un
+  commentaire d'en-tête : une seule source de vérité.
+  \vspace{4pt}
+
+  \footnotesize\color{ardoise}
+  Nous le mentionnons parce qu'un outil de mesure non vérifié ne mesure
+  rien.
+\end{frame}
+
+\begin{frame}{Annexe --- reproduire le laboratoire}
+  \small
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}p{4.4cm} p{9.8cm}@{}}
+    \toprule
+    \textbf{Étape} & \textbf{Commande} \\
+    \midrule
+    Infrastructure & \cmd{terraform apply} (VPC, 4 instances, groupes de sécurité) \\
+    Promotion du domaine & \cmd{scripts/00-infra/} --- AD DS, DNS, jonction, pare-feu \\
+    Annuaire sain & \cmd{scripts/01-build-ad.ps1} \\
+    Vulnérabilités & \cmd{scripts/02-vulnerable/Invoke-MakeVulnerable.ps1} \\
+    Campagne d'attaque & \cmd{scripts/03-attaques/campagne-complete.sh} \\
+    Durcissement & \cmd{scripts/04-durcissement/Invoke-Harden.ps1} \\
+    Vérification & \cmd{scripts/04-durcissement/Test-Durcissement.ps1} \\
+    Vidéo & \cmd{scripts/05-video/} --- enregistrement et montage \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{2pt}
   \begin{center}\small
-    \textbf{8 / 8 --- 2 min 35 s} sur l'état \cmd{20-vulnerable}.
+    Chaque script est \textbf{idempotent} : le relancer sur un état déjà
+    appliqué ne casse rien.
   \end{center}
 \end{frame}
