@@ -54,16 +54,32 @@ function Add-Controle {
         [Parameter(Mandatory)][string]$Controle,
         [Parameter(Mandatory)][string]$Attendu,
         [Parameter(Mandatory)][AllowEmptyString()][string]$Observe,
-        [Parameter(Mandatory)][bool]$Conforme,
+        # PAS de type [bool] ici. Plusieurs attributs d'annuaire reviennent
+        # dans une ADPropertyValueCollection et non dans un entier ; sur une
+        # collection, « $x -eq 0 » n'est pas une comparaison mais un FILTRE,
+        # qui rend un TABLEAU. Le convertisseur de parametre [bool] refuse un
+        # tableau, et le verificateur plantait donc sur l'etat qu'il doit
+        # mesurer -- exactement ce que son en-tete promet de ne jamais faire.
+        [Parameter(Mandatory)][AllowNull()]$Conforme,
         [string]$Attck = ''
     )
+
+    # Normalisation. Un tableau vient d'un filtre : il est vrai s'il a trouve
+    # une correspondance, donc s'il n'est pas vide. On ne peut pas s'en
+    # remettre a [bool] seul, qui deplie @(0) en 0, c'est-a-dire en $false,
+    # alors que le filtre a precisement trouve la valeur 0 cherchee.
+    $estConforme = if ($Conforme -is [array] -or $Conforme -is [System.Collections.ICollection]) {
+        @($Conforme).Count -gt 0
+    } else {
+        [bool]$Conforme
+    }
 
     $script:resultats += [pscustomobject]@{
         Id       = $Id
         Controle = $Controle
         Attendu  = $Attendu
         Observe  = $Observe
-        Etat     = if ($Conforme) { 'CONFORME' } else { 'ECHEC' }
+        Etat     = if ($estConforme) { 'CONFORME' } else { 'ECHEC' }
         Attck    = $Attck
     }
 }
@@ -203,7 +219,10 @@ Add-Controle -Id 'D3' -Controle 'Ordinateurs portant une delegation RBCD' `
     -Attendu '0' -Observe "$($rbcd.Count)" `
     -Conforme ($rbcd.Count -eq 0) -Attck 'T1550.003'
 
-$quota = (Get-ADObject -Identity $domainDN -Properties 'ms-DS-MachineAccountQuota').'ms-DS-MachineAccountQuota'
+# L'attribut revient dans une ADPropertyValueCollection : on en extrait le
+# scalaire, sinon la comparaison plus bas devient un filtre (voir Add-Controle).
+$quotaBrut = @(Get-LabProperty (Get-ADObject -Identity $domainDN -Properties 'ms-DS-MachineAccountQuota') 'ms-DS-MachineAccountQuota' -Default 0)
+$quota = if ($quotaBrut.Count -gt 0) { [int]$quotaBrut[0] } else { 0 }
 
 Add-Controle -Id 'D4' -Controle 'Quota de creation de comptes machine' `
     -Attendu '0' -Observe "$quota" `
