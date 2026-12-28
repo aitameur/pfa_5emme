@@ -77,6 +77,7 @@ trace 'A4-ldap-rootdse-anonyme' \
 # Un bind anonyme qui ENUMERE les objets serait une faute de configuration.
 # Sur un annuaire sain il echoue : on garde la preuve du refus, qui sert de
 # point de comparaison avec la posture B.
+ECRAN_CLE=1   # etape cle de la video : le refus anonyme
 trace 'A5-ldap-enumeration-anonyme' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" -b "$BASE_DN" \
         '(objectClass=user)' sAMAccountName
@@ -133,6 +134,7 @@ log "Identifiant $USER_BAS valide" OK
 # anonyme de A5 qui fait le resultat du chapitre, pas le detail des
 # attributs -- lesquels restent dans le fichier de preuve.
 ECRAN_FILTRE=filtre_ldif
+ECRAN_CLE=1   # etape cle de la video : la liste complete avec un simple identifiant
 trace 'B1-ldap-utilisateurs' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \

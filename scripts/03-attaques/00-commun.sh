@@ -73,15 +73,44 @@ log() {
 #
 #   2. LA LARGEUR. Un hachage $krb5tgs$23$ fait environ 1800 caracteres, soit
 #      quinze lignes de terminal a lui tout seul, pour UN seul compte roti.
-#      -> chaque ligne est tronquee a la largeur du terminal.
+#      -> chaque ligne est tronquee a la largeur du terminal. CELA VAUT AUSSI
+#      POUR LA COMMANDE AFFICHEE : un ldapsearch avec son filtre LDAP et sa
+#      liste d'attributs fait 300 caracteres, soit trois lignes repliees pour
+#      la seule annonce de l'etape.
+#
+#   3. LE NOMBRE D'ETAPES. Les deux bornes ci-dessus valent PAR COMMANDE. La
+#      phase 1 en compte seize : a douze lignes chacune, plus l'annonce et le
+#      bilan, elle rend environ 240 lignes a l'ecran pour un plan de quinze
+#      secondes. Borner chaque commande ne sert a rien si la phase en enchaine
+#      seize.
+#      -> MODE_VIDEO=1 n'affiche la sortie QUE des etapes marquees ECRAN_CLE=1.
+#      Les autres se reduisent a leur ligne de bilan. Le fichier de preuve,
+#      lui, est strictement identique dans les deux modes.
 #
 # ECRAN_FILTRE sert quand la ligne decisive n'est pas dans les premieres : on
 # le pose juste avant l'appel a trace, qui le consomme puis le remet a zero.
-# Sa valeur est un NOM DE FONCTION, pas une commande evaluee.
+# Sa valeur est un NOM DE FONCTION, pas une commande evaluee. ECRAN_CLE suit
+# la meme convention : pose avant l'appel, consomme par lui.
 # --------------------------------------------------------------------------
 LIGNES_ECRAN="${LIGNES_ECRAN:-12}"
 LARGEUR_ECRAN="${LARGEUR_ECRAN:-${COLS:-118}}"
 ECRAN_FILTRE=''
+
+# MODE_VIDEO : l'etape muette par defaut, parlante sur demande. C'est
+# l'inverse de MODE_DEMO, ou toute etape parle.
+MODE_VIDEO="${MODE_VIDEO:-0}"
+LIGNES_CLE="${LIGNES_CLE:-12}"
+ECRAN_CLE=''
+
+# _tronquer <largeur> -- replie rien, coupe et marque la coupe.
+_tronquer() {
+    local l="$1" t="$2"
+    if [ "${#t}" -gt "$l" ]; then
+        printf '%s...' "${t:0:$((l - 3))}"
+    else
+        printf '%s' "$t"
+    fi
+}
 
 # Filtres reutilisables. Ecrits en fonctions et non en chaines : trace les
 # appelle par leur nom dans un tube, sans eval, donc sans la cascade
@@ -96,9 +125,12 @@ filtre_hashcat() { grep -E '^(Session|Status|Hash\.Mode|Recovered|Progress|Candi
 # la tete ET la queue.
 filtre_motdepasse() { awk -F: '{ print substr($0,1,42) "  [...]  " $NF }'; }
 
-# _ecran <fichier-de-preuve>   -- lit stdin, n'ecrit qu'a l'ecran
+# _ecran <fichier-de-preuve> [limite]   -- lit stdin, n'ecrit qu'a l'ecran
+# La limite est passee par trace : LIGNES_ECRAN en mode demo, LIGNES_CLE pour
+# une etape marquee en mode video.
 _ecran() {
     local fichier="$1" n=0 ligne
+    local LIGNES_ECRAN="${2:-$LIGNES_ECRAN}"
     while IFS= read -r ligne || [ -n "$ligne" ]; do
         n=$((n + 1))
         if [ "$n" -le "$LIGNES_ECRAN" ]; then
@@ -164,13 +196,28 @@ trace() {
     # PIPESTATUS[0] et non $? : avec un tube en aval, $? rendrait le code du
     # dernier maillon -- celui d'un grep qui ne trouve rien, par exemple --
     # et un echec passerait pour un succes, ou l'inverse.
-    local code
-    if [ "$MODE_DEMO" = '1' ]; then
-        printf '%s$%s %s\n' "$_c_info" "$_c_off" "$*"
+    # En mode video une etape non marquee est MUETTE : ni commande, ni sortie,
+    # juste sa ligne de bilan plus bas. Seize etapes muettes font seize
+    # lignes, la ou seize etapes bavardes en font deux cent quarante.
+    local parle=1 cle="$ECRAN_CLE"
+    if [ "$MODE_DEMO" != '1' ]; then
+        parle=0
+    elif [ "$MODE_VIDEO" = '1' ] && [ "$cle" != '1' ]; then
+        parle=0
+    fi
+
+    local code limite="$LIGNES_ECRAN"
+    [ "$MODE_VIDEO" = '1' ] && limite="$LIGNES_CLE"
+
+    if [ "$parle" = '1' ]; then
+        # La commande est tronquee elle aussi : un ldapsearch avec son filtre
+        # et ses attributs depasse 300 caracteres, soit trois lignes repliees
+        # pour la seule annonce. Voir le point 2 de la section « ecran ».
+        printf '%s$%s %s\n' "$_c_info" "$_c_off" "$(_tronquer "$LARGEUR_ECRAN" "$*")"
         if [ -n "$ECRAN_FILTRE" ]; then
-            "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier"
+            "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier" "$limite"
         else
-            "$@" 2>&1 | tee -a "$fichier" | _ecran "$fichier"
+            "$@" 2>&1 | tee -a "$fichier" | _ecran "$fichier" "$limite"
         fi
         code=${PIPESTATUS[0]}
     else
@@ -178,6 +225,7 @@ trace() {
         code=$?
     fi
     ECRAN_FILTRE=''   # un filtre ne vaut que pour l'appel qui le precede
+    ECRAN_CLE=''      # idem : marque une etape, pas toutes celles qui suivent
 
     {
         echo "# --- fin de la sortie brute ---"
@@ -188,6 +236,16 @@ trace() {
         log "$nom -> $(basename "$fichier")" OK
     else
         log "$nom -> $(basename "$fichier") (code $code, conserve)" WARN
+    fi
+
+    # La phase 1 n'a aucune pause interne : ses seize etapes defilent d'un
+    # bloc, et pendant un enregistrement a la main on ne peut pas reprendre la
+    # main pour laisser lire la ligne qui compte. Le marqueur sert donc deux
+    # fois : il designe l'etape dont la sortie s'affiche, ET celle apres
+    # laquelle on s'arrete. Les deux notions coincident toujours, et PAUSE_DEMO
+    # la neutralise pour un enregistrement automatique.
+    if [ "$MODE_VIDEO" = '1' ] && [ "$cle" = '1' ]; then
+        pause_demo
     fi
     return $code
 }

