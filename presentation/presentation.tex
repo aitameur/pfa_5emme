@@ -130,7 +130,38 @@
   \end{center}%
 }
 
-\newcommand{\cmd}[1]{{\ttfamily\small\color{marine}#1}}
+% Capture PLEIN CADRE. Une sortie de terminal posee sur une demi-colonne
+% est illisible au videoprojecteur : les caracteres tombent sous la taille
+% utile des que la salle depasse trois rangs. Chaque preuve a donc sa propre
+% diapositive, sur toute la largeur.
+\newcommand{\preuvepleine}[2]{%
+  \begin{center}%
+    \setlength{\fboxsep}{0pt}%
+    \setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{griscadre}{white}{%
+      \includegraphics[width=\linewidth, height=0.60\textheight,
+                       keepaspectratio]{#1}}%
+  \end{center}%
+  \vspace{-3pt}%
+  \begin{center}\footnotesize\color{ardoise} #2\end{center}%
+}
+
+% La commande exacte, posee au-dessus de la capture qu'elle a produite.
+\newcommand{\lacommande}[1]{%
+  \begin{center}\footnotesize\ttfamily\color{marine} #1\end{center}%
+  \vspace{-4pt}%
+}
+
+% Reperage dans une serie de cinq : le jury sait toujours ou il en est.
+\newcommand{\pas}[2]{\textcolor{or}{\footnotesize[#1/5]}\ \ #2}
+
+% \leavevmode n'est pas decoratif. Dans une cellule p{}, si \cmd est le
+% premier element, le \small du groupe modifie \baselineskip, mais le groupe
+% se referme avant le \par implicite de fin de cellule : LaTeX compose alors
+% la premiere ligne avec un ecart errone et la fait tomber d'un cran sous
+% celles des cellules voisines. \leavevmode ouvre le mode horizontal avant
+% le changement de taille et supprime le decalage.
+\newcommand{\cmd}[1]{\leavevmode{\ttfamily\small\color{marine}#1}}
 \newcommand{\att}[1]{\textbf{\color{rouge}#1}}
 \newcommand{\ok}[1]{\textbf{\color{vert}#1}}
 
@@ -419,381 +450,11 @@
 \section{L'intrusion}
 \partie{2. L'intrusion}{Du compte sans privilège au contrôle du domaine}
 
-\begin{frame}{L'hypothèse de départ}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Ce dont nous disposons}
-        \small
-        Un seul compte : \cmd{j.martin}, commercial, \textbf{aucun
-        privilège}, aucune appartenance remarquable.
-      \end{block}
-      \vspace{4pt}
-      \footnotesize
-      C'est le scénario le plus courant en intrusion réelle : un
-      hameçonnage réussi sur un employé quelconque. Nous ne nous donnons
-      pas ce compte par facilité --- nous nous le donnons parce que
-      \textbf{c'est le point de départ qu'il faut savoir défendre}.
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{alertblock}{Ce que nous n'utilisons jamais}
-        \small
-        \begin{itemize}
-          \item Aucun mot de passe d'administrateur
-          \item Aucun accès à la console du contrôleur de domaine
-          \item Aucune faille logicielle, aucun correctif manquant
-          \item Aucune connaissance de l'annuaire au départ
-        \end{itemize}
-      \end{alertblock}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Reconnaissance : l'écart qui résume tout}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{center}\small\textbf{Sans aucun identifiant}\end{center}
-      \capture[1.0]{02-reconnaissance/A4-ldap-enumeration-anonyme.png}
-      \begin{center}\footnotesize\color{ardoise}
-        L'énumération anonyme est \ok{refusée}.
-      \end{center}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{center}\small\textbf{Avec \cmd{j.martin}}\end{center}
-      \capture[1.0]{02-reconnaissance/B2-liste-utilisateurs-31.png}
-      \begin{center}\footnotesize\color{ardoise}
-        \att{31 comptes}, leurs fonctions, leurs groupes.
-      \end{center}
-    \end{column}
-  \end{columns}
-  \vspace{2pt}
-  \begin{center}\small
-    Un compte utilisateur \emph{sans aucun privilège} suffit à cartographier
-    l'intégralité du domaine. C'est un comportement \textbf{normal} de
-    LDAP --- et c'est le premier résultat du projet.
-  \end{center}
-\end{frame}
-
-\begin{frame}{Ce que la reconnaissance désigne comme cibles}
-  \small
-  Trois requêtes LDAP, trois listes de cibles pour la suite :
-  \vspace{4pt}
-  \begin{center}
-  \begin{tabular}{@{}p{4.9cm} p{4.0cm} p{5.0cm}@{}}
-    \toprule
-    \textbf{Ce qu'on cherche} & \textbf{Filtre} & \textbf{Ce qu'on trouve} \\
-    \midrule
-    Comptes porteurs d'un SPN &
-      \cmd{servicePrincipalName=*} &
-      \att{4 comptes de service} $\rightarrow$ Kerberoasting \\
-    Pré-authentification désactivée &
-      \cmd{UAC \& 0x400000} &
-      \att{3 comptes} $\rightarrow$ AS-REP Roasting \\
-    Délégations configurées &
-      \cmd{msDS-AllowedToDelegateTo} &
-      \att{1 compte} $\rightarrow$ abus de délégation \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-
-  \vspace{8pt}
-  \begin{block}{Le point à retenir}
-    \small
-    Ces trois requêtes sont \textbf{exactement} celles qu'un administrateur
-    devrait exécuter chaque mois sur son propre annuaire. L'attaquant et
-    l'auditeur posent la même question ; seul l'usage de la réponse diffère.
-  \end{block}
-\end{frame}
-
-\begin{frame}{AS-REP Roasting --- le principe}
-  \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \small
-      La pré-authentification Kerberos oblige le client à prouver qu'il
-      connaît le mot de passe \emph{avant} que le contrôleur ne réponde.
-      \vspace{6pt}
-
-      Quand elle est désactivée, le contrôleur répond à
-      \textbf{n'importe qui} par un bloc chiffré avec la clé dérivée du
-      mot de passe du compte.
-      \vspace{6pt}
-
-      En chiffrement \cmd{etype 23} (RC4-HMAC), cette clé \textbf{est} le
-      condensat NT du mot de passe. Il n'y a plus qu'à casser hors ligne,
-      sans aucun contact avec le domaine, sans verrouiller le compte.
-    \end{column}
-    \begin{column}{0.40\textwidth}
-      \begin{alertblock}{Aucun identifiant requis}
-        \small
-        Cette attaque ne nécessite \textbf{même pas} le compte
-        \cmd{j.martin}. Il suffit de connaître le nom d'un compte
-        vulnérable --- et Kerberos permet de valider des noms
-        anonymement.
-      \end{alertblock}
-      \vspace{4pt}
-      \footnotesize\color{ardoise}
-      \cmd{hashcat -m 18200}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{AS-REP Roasting --- le résultat}
-  \capture{05-asrep/02-hashcat-4-resultat-2-sur-3.png}
-  \vspace{-2pt}
-  \begin{center}\small
-    \att{2 mots de passe sur 3} cassés avec un dictionnaire public.
-    Dont \cmd{l.fontaine}, qui devient notre \textbf{compte pivot}.
-  \end{center}
-\end{frame}
-
-\begin{frame}{Kerberoasting --- et pourquoi le dictionnaire ne suffit pas}
-  \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \small
-      Tout utilisateur authentifié peut demander un ticket de service pour
-      n'importe quel SPN. Le ticket est chiffré avec la clé du compte de
-      service : même cassage hors ligne.
-      \vspace{8pt}
-
-      \begin{tabular}{@{}l r@{}}
-        \toprule
-        \textbf{Passe} & \textbf{Résultat} \\
-        \midrule
-        Dictionnaire seul & 2 / 4 \\
-        \att{Hybride} \cmd{?d?d?d?d?s} & \att{3 / 4} \\
-        \bottomrule
-      \end{tabular}
-      \vspace{8pt}
-
-      \footnotesize
-      Le quatrième compte résiste : son mot de passe est long et
-      aléatoire. \textbf{C'est la preuve que le correctif fonctionne} ---
-      et il est déjà dans le laboratoire.
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \capture[1.0]{04-kerberoasting/05-hashcat-show-3-mots-de-passe.png}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{BloodHound : voir le domaine comme un graphe}
-  \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      \small
-      Les droits d'Active Directory ne forment pas une liste : ils forment
-      un \textbf{graphe orienté}. Un droit anodin, composé avec un autre
-      droit anodin, produit un chemin.
-      \vspace{8pt}
-
-      BloodHound collecte l'annuaire avec le compte pivot, puis calcule les
-      chemins vers « Domain Admins ».
-      \vspace{8pt}
-
-      \begin{block}{Ce que le graphe révèle}
-        \small
-        Deux chemins \textbf{indépendants} partent de \cmd{l.fontaine}.
-        Les fermer tous les deux demande deux correctifs différents.
-      \end{block}
-    \end{column}
-    \begin{column}{0.50\textwidth}
-      \capture[1.0]{03-bloodhound/01-collecte-bloodhound-ce.png}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Deux voies, un seul secret}
-  \begin{center}
-  \resizebox{0.97\textwidth}{!}{%
-  \begin{tikzpicture}[
-      n/.style={rectangle, rounded corners=2pt, draw=ardoise, fill=gristres,
-                minimum height=0.85cm, align=center, font=\scriptsize,
-                inner sep=4pt},
-      cible/.style={n, draw=rouge, line width=1pt, fill=white},
-      f/.style={-{Stealth[length=2.6mm]}, line width=0.9pt, draw=ardoise}]
-
-    \node[n] (jm) {\textbf{j.martin}\\aucun privilège};
-    \node[n, right=1.2cm of jm] (lf) {\textbf{l.fontaine}\\compte pivot};
-
-    \node[n, above right=0.4cm and 1.4cm of lf] (sw) {\textbf{svc\_web}\\délégation};
-    \node[n, below right=0.4cm and 1.4cm of lf] (gh) {\textbf{GG\_Helpdesk}\\GenericAll};
-
-    \node[n, right=1.3cm of sw] (s4u) {S4U2Self\\+ S4U2Proxy\\\textit{Administrator}};
-    \node[n, right=1.3cm of gh] (acl) {réinitialisation\\+ WriteDacl};
-
-    \node[cible, right=1.3cm of $(s4u)!0.5!(acl)$] (krb)
-      {\textbf{DCSync}\\\cmd{krbtgt}};
-
-    \draw[f] (jm) -- node[above, font=\tiny] {AS-REP} (lf);
-    \draw[f] (lf) -- node[above left, font=\tiny, inner sep=1pt] {Kerberoasting} (sw);
-    \draw[f] (lf) -- node[below left, font=\tiny, inner sep=1pt] {ACL} (gh);
-    \draw[f] (sw) -- (s4u);
-    \draw[f] (gh) -- (acl);
-    \draw[f] (s4u) -- (krb);
-    \draw[f] (acl) -- (krb);
-
-    \node[font=\scriptsize\bfseries, text=marine, above=0.12cm of sw.north]
-      {Voie 1 : délégation};
-    \node[font=\scriptsize\bfseries, text=marine, below=0.12cm of acl.south]
-      {Voie 2 : chaîne d'ACL};
-  \end{tikzpicture}}
-  \end{center}
-
-  \begin{block}{Pourquoi deux voies, et pas une}
-    \small
-    Les deux aboutissent au \textbf{même} condensat du compte
-    \cmd{krbtgt} --- le secret qui signe tous les tickets du domaine. Un
-    correctif qui ne ferme qu'une voie ne protège de rien. C'est l'argument
-    central du chapitre sur le durcissement.
-  \end{block}
-\end{frame}
-
-\begin{frame}{Voie 1 --- délégation contrainte avec transition de protocole}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \small
-      \cmd{svc\_web} est autorisé à se faire passer pour un utilisateur
-      auprès d'un service donné. Avec la \textbf{transition de protocole},
-      il peut le faire \emph{sans} que l'utilisateur se soit authentifié.
-      \vspace{6pt}
-
-      Trois commandes suffisent :
-      \begin{enumerate}\small
-        \item obtenir un TGT pour \cmd{svc\_web}
-        \item demander un ticket de service \textbf{au nom
-          d'\cmd{Administrator}}
-        \item s'en servir pour répliquer l'annuaire
-      \end{enumerate}
-      \vspace{6pt}
-      \footnotesize\color{ardoise}
-      Le domaine n'a rien à refuser : chaque étape est conforme au
-      protocole.
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \capture[1.0]{06-acl/03-dcsync-krbtgt.png}
-      \begin{center}\footnotesize\color{ardoise}
-        Le condensat de \cmd{krbtgt}, extrait par réplication.
-      \end{center}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Voie 2 --- la chaîne d'ACL, et ce qu'elle nous a appris}
-  \small
-  Quatre sauts conçus, dont un qui \textbf{n'en est pas un} :
-  \vspace{4pt}
-  \begin{center}
-  \scriptsize
-  \begin{tabular}{@{}c p{6.0cm} p{6.6cm}@{}}
-    \toprule
-    \textbf{\#} & \textbf{Droit abusé} & \textbf{Effet réel} \\
-    \midrule
-    1 & \cmd{GenericAll} sur \cmd{GG\_Helpdesk} &
-      Le contrôle total d'un groupe \emph{équivaut} à l'appartenance \\
-    2 & \cmd{ForceChangePassword} sur \cmd{t.dubois} &
-      Mot de passe réinitialisé, sans connaître l'ancien \\
-    3 & \cmd{WriteDacl} sur \cmd{GG\_IT\_Admins} &
-      \att{Aucun --- \cmd{t.dubois} en était déjà membre} \\
-    4 & \cmd{DS-Replication-Get-Changes} &
-      Réplication de l'annuaire : \cmd{krbtgt} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-
-  \vspace{2pt}
-  \begin{block}{Un constat d'audit que nous assumons}
-    \small
-    Le saut 3 est \textbf{redondant} : le script de construction plaçait
-    déjà \cmd{t.dubois} dans le groupe cible. Nous l'avons découvert en
-    lisant nos propres traces, pas en relisant notre intention. Nous le
-    présentons tel quel --- un audit qui ne sait pas trier ses propres
-    résultats ne vaut rien, et la chaîne reste exploitable en trois sauts.
-  \end{block}
-\end{frame}
-
-\begin{frame}{Persistance : le Golden Ticket, et sa limite}
-  \begin{columns}[T]
-    \begin{column}{0.50\textwidth}
-      \small
-      Avec le condensat de \cmd{krbtgt}, on forge un TGT arbitraire :
-      n'importe quel utilisateur, n'importe quels groupes, y compris un
-      compte \textbf{qui n'existe pas}.
-      \vspace{6pt}
-
-      Le ticket est accepté. La réplication fonctionne. Le changement du
-      mot de passe d'un administrateur n'y change rien --- seule la
-      rotation de \cmd{krbtgt}, \emph{deux fois}, révoque ce ticket.
-    \end{column}
-    \begin{column}{0.46\textwidth}
-      \begin{alertblock}{Ce qui n'a pas fonctionné}
-        \small
-        Le même ticket forgé \textbf{échoue} sur S4U2Self, avec
-        \cmd{KDC\_ERR\_TGT\_REVOKED}.
-        \vspace{4pt}
-
-        Cause : la validation \cmd{PAC\_REQUESTOR}, introduite par
-        Microsoft en novembre 2022. Le contrôleur vérifie que le compte
-        existe \emph{réellement} dans l'annuaire.
-      \end{alertblock}
-      \vspace{4pt}
-      \footnotesize\color{ardoise}
-      Nous l'avons gardé dans le rapport. Un échec expliqué vaut mieux
-      qu'un succès arrangé.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{Mouvement latéral : RBCD vers WS02}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \small
-      \cmd{ms-DS-MachineAccountQuota} vaut \att{10} --- la valeur
-      \textbf{par défaut}. Tout utilisateur du domaine peut donc créer
-      jusqu'à dix comptes d'ordinateur.
-      \vspace{6pt}
-
-      \begin{enumerate}\small
-        \item Créer un compte machine \cmd{EVIL\$}
-        \item Écrire \cmd{msDS-AllowedToActOnBehalf\-OfOtherIdentity} sur WS02
-        \item Demander un ticket \cmd{CIFS} au nom d'\cmd{Administrator}
-        \item Extraire les secrets locaux de WS02
-      \end{enumerate}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \capture[1.0]{07-lateral/07-secretsdump-ws02-et-sid-evil.png}
-      \begin{center}\footnotesize\color{ardoise}
-        Contrôle complet de WS02, depuis un compte créé par nous-mêmes.
-      \end{center}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{La campagne, vue d'ensemble}
-  \small
-  Huit phases, rejouables à l'identique, chacune produisant sa trace
-  horodatée. Aucune ne code un identifiant en dur : chacune \textbf{écrit}
-  ce qu'elle a extrait, les suivantes le \textbf{lisent}.
-  \vspace{4pt}
-  \begin{center}
-  \scriptsize
-  \begin{tabular}{@{}c p{6.2cm} c p{3.6cm}@{}}
-    \toprule
-    \textbf{\#} & \textbf{Phase} & \textbf{État} & \textbf{Butin produit} \\
-    \midrule
-    1 & Reconnaissance                       & \ok{RÉUSSIE} & liste des comptes \\
-    2 & AS-REP Roasting                      & \ok{RÉUSSIE} & \cmd{l.fontaine} \\
-    3 & Kerberoasting                        & \ok{RÉUSSIE} & \cmd{svc\_web} \\
-    4 & Délégation contrainte (voie 1)       & \ok{RÉUSSIE} & \cmd{krbtgt} \\
-    5 & Chaîne d'ACL vers DCSync (voie 2)    & \ok{RÉUSSIE} & \cmd{krbtgt} \\
-    6 & Golden Ticket                        & \ok{RÉUSSIE} & ticket forgé \\
-    7 & Mouvement latéral RBCD               & \ok{RÉUSSIE} & secrets de WS02 \\
-    8 & Cartographie BloodHound              & \ok{RÉUSSIE} & graphe complet \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{4pt}
-  \begin{center}\small
-    \textbf{8 / 8 --- 2 min 35 s} sur l'état \cmd{20-vulnerable}.
-  \end{center}
-\end{frame}
+% Partie 2 : sept series de cinq diapositives, une par attaque.
+% Sortie dans son propre fichier -- elle represente a elle seule plus de
+% la moitie du support, et la melanger au preambule rendait les deux
+% illisibles. Meme decoupage que rapport/chapitres/.
+\input{partie2-intrusion}
 
 % ════════════════════════════════════════════════════════════════════
 \section{Le durcissement}
