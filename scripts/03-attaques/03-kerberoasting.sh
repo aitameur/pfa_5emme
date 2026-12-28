@@ -123,10 +123,12 @@ POTFILE="$DOSSIER_PREUVES/hashcat.potfile"
 log ''
 log "--- 3. Dictionnaire generique (mode $MODE) ---"
 
+ECRAN_FILTRE=filtre_hashcat
 trace '03-hashcat-dictionnaire' \
     hashcat -m "$MODE" -a 0 "$HASHES" "$DICO" \
         --force --potfile-path "$POTFILE"
 
+ECRAN_FILTRE=filtre_motdepasse
 trace '04-hashcat-resultats-dictionnaire' \
     hashcat -m "$MODE" "$HASHES" --show --potfile-path "$POTFILE"
 
@@ -164,10 +166,12 @@ log 'Ce nom a ete obtenu ANONYMEMENT, dans le rootDSE, en phase 3.1.'
 # -a 6 : hybride, mot du dictionnaire suivi d'un masque.
 # ?d?d?d?d?s : quatre chiffres puis un caractere special -- soit le motif
 # "organisation + annee + ponctuation", le plus repandu en entreprise.
+ECRAN_FILTRE=filtre_hashcat
 trace '05-hashcat-hybride' \
     hashcat -m "$MODE" -a 6 "$HASHES" "$MOTS" '?d?d?d?d?s' \
         --force --potfile-path "$POTFILE"
 
+ECRAN_FILTRE=filtre_motdepasse
 trace '06-hashcat-resultats-final' \
     hashcat -m "$MODE" "$HASHES" --show --potfile-path "$POTFILE"
 

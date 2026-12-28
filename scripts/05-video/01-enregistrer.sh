@@ -22,11 +22,21 @@
 # enregistre donc la campagne entiere en une seule prise, et c est elle qu il
 # faut utiliser sur 30-corrige.
 #
+# CE QUI TIENT A L ECRAN EST UN REGLAGE, PAS UNE FATALITE.
+# Le terminal enregistre fait 32 lignes. nmap -sV sur trois hotes en rend
+# une centaine, ldapsearch sur tous les comptes plusieurs centaines : la
+# ligne decisive defile hors de l ecran, et le montage, qui comprime chaque
+# segment sur son budget de secondes, en fait une bouillie. LIGNES_ECRAN et
+# LARGEUR_ECRAN, definis dans 00-commun.sh, bornent CE QUI S AFFICHE -- le
+# fichier de preuve, lui, recoit toujours la sortie entiere. On les passe
+# ici explicitement pour que la largeur suive la geometrie de la prise.
+#
 # Usage :
 #   ./01-enregistrer.sh                        # les 8 phases, une prise chacune
 #   ./01-enregistrer.sh 2 3 5                  # seulement ces phases
 #   ./01-enregistrer.sh --complet              # la campagne entiere, une prise
 #   ETAT_LAB=30-corrige ./01-enregistrer.sh --complet   # la prise "apres"
+#   LIGNES_ECRAN=20 ./01-enregistrer.sh 3      # plus de sortie a l ecran
 #
 set -u
 
@@ -41,6 +51,13 @@ RUSHES="${RUSHES:-$HOME/video/rushes}"
 # courante et les segments ne se raccordent pas au montage.
 COLS="${COLS:-120}"
 LIGNES="${LIGNES:-32}"
+
+# Bornes d affichage transmises aux phases. La largeur suit celle de la
+# prise : une ligne tronquee a 118 caracteres dans un terminal de 120 ne
+# se replie pas, et un hachage krb5tgs de 1800 caracteres cesse d occuper
+# quinze lignes a lui seul.
+LARGEUR_ECRAN="${LARGEUR_ECRAN:-$((COLS - 2))}"
+LIGNES_ECRAN="${LIGNES_ECRAN:-12}"
 
 TITRES=(
     ""                                        # index 0 inutilise
@@ -82,7 +99,7 @@ if [ "$COMPLET" = '1' ]; then
             --overwrite \
             --cols "$COLS" --rows "$LIGNES" \
             --title "PFA -- campagne complete -- $ETAT_LAB" \
-            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 ETAT_LAB='$ETAT_LAB' ./campagne-complete.sh" \
+            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh" \
             "$sortie" >/dev/null 2>&1; then
         log "  -> $(basename "$sortie")  ($(du -h "$sortie" | cut -f1))" OK
         log ''
@@ -122,7 +139,7 @@ for n in "${SELECTION[@]}"; do
             --overwrite \
             --cols "$COLS" --rows "$LIGNES" \
             --title "PFA -- $titre -- $ETAT_LAB" \
-            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 GARDER_BUTIN=$garder ETAT_LAB='$ETAT_LAB' ./campagne-complete.sh $n" \
+            --command "cd '$CAMPAGNE' && MODE_DEMO=1 PAUSE_DEMO=0 GARDER_BUTIN=$garder ETAT_LAB='$ETAT_LAB' LARGEUR_ECRAN=$LARGEUR_ECRAN LIGNES_ECRAN=$LIGNES_ECRAN ./campagne-complete.sh $n" \
             "$sortie" >/dev/null 2>&1; then
         taille=$(du -h "$sortie" 2>/dev/null | cut -f1)
         log "  -> $(basename "$sortie")  ($taille)" OK

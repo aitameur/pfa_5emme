@@ -139,10 +139,15 @@ POTFILE="$DOSSIER_PREUVES/hashcat.potfile"
 #            executions, ce qui fait afficher "0 new" sur un rejeu et donne
 #            l'illusion d'un echec. Un potfile par campagne evite ce faux
 #            negatif dans les preuves.
+# hashcat redessine son bloc d'etat en continu : une vingtaine de lignes
+# reecrites sans arret, inexploitables une fois comprimees au montage.
+# A l'ecran on garde l'etat et le nombre de hachages recuperes.
+ECRAN_FILTRE=filtre_hashcat
 trace '02-hashcat-dictionnaire' \
     hashcat -m 18200 -a 0 "$HASHES" "$DICO" \
         --force --potfile-path "$POTFILE"
 
+ECRAN_FILTRE=filtre_motdepasse
 trace '03-hashcat-resultats' \
     hashcat -m 18200 "$HASHES" --show --potfile-path "$POTFILE"
 

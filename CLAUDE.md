@@ -159,6 +159,27 @@ Each cost real time; all are fixed in the code, listed so they are not reintrodu
   real cause. It bit `campagne-complete.sh`, the one script transferred to KALI01
   every session. `.gitattributes` now pins `eol=lf` for `*.sh`, so a checkout always
   restores LF; when editing such a file from Python anyway, pass `newline=''`.
+- **A 32-line terminal is the real constraint on the video, not the attack.**
+  `nmap -sV` with three NSE scripts over three hosts returns ~100 lines,
+  `ldapsearch` over all accounts ~200, and a single `$krb5tgs$23$` hash is
+  **1800 characters — fifteen terminal rows for one roasted account**. The
+  decisive line scrolls off before the eye catches it, and `02-monter.sh`
+  time-scales each segment onto its second budget, so a 200-line scroll becomes
+  an unreadable blur. `00-commun.sh` therefore bounds **the screen only**:
+  `LIGNES_ECRAN` (12) caps the line count and names the withheld remainder,
+  `LARGEUR_ECRAN` (118) truncates each line so none wraps. **`_ecran` sits
+  downstream of the `tee`, never upstream** — the evidence file keeps the full
+  raw output, which is what the report cites. Four named filters
+  (`filtre_ports`, `filtre_ldif`, `filtre_hashcat`, `filtre_motdepasse`) handle
+  the steps where the decisive line is not among the first twelve; set
+  `ECRAN_FILTRE=<name>` immediately before the `trace` call, which consumes it
+  and resets it. They are **functions, not strings**, so `trace` pipes through
+  `$ECRAN_FILTRE` without `eval`. `filtre_motdepasse` keeps the head *and the
+  tail* of the line because hashcat prints the cracked password **last**, behind
+  the hash — a width truncation would delete the one thing the video exists to
+  show. `trace` still reads `PIPESTATUS[0]`: a `grep` that matches nothing
+  returns 1, and judging on `$?` would report a passing hardening check as a
+  failed attack.
 - **The Windows AMI data sources use `most_recent = true`.** Amazon republishes those
   images monthly, and an AMI cannot change in place — so the next `terraform apply` after
   a republish would have **destroyed and recreated DC01**, directory and all. The four

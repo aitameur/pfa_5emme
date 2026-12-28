@@ -49,6 +49,90 @@ Pour essayer une phase tardive, enchaîner depuis le début :
 
 ---
 
+## Ce qui tient à l'écran
+
+Le terminal enregistré fait **32 lignes sur 120 colonnes**. Trois commandes de
+la campagne en rendent beaucoup plus :
+
+| Commande | Sortie brute | Pourquoi c'est un problème |
+|---|---|---|
+| `nmap -sV` + 3 scripts NSE sur 3 hôtes | ~100 lignes | `ldap-rootdse` en ajoute 40 à lui seul |
+| `ldapsearch` sur tous les comptes | ~200 lignes | 25 comptes × 7 attributs |
+| un hachage `$krb5tgs$23$` | 1 ligne de **1800 caractères** | soit 15 lignes de terminal **pour un seul compte** |
+
+Sans borne, la ligne décisive sort de l'écran avant qu'on l'ait vue. Et comme
+le montage **comprime chaque segment sur son budget de secondes**
+([02-monter.sh](../scripts/05-video/02-monter.sh)), un défilement de 200 lignes
+y devient une bouillie illisible : du temps de vidéo dépensé pour rien.
+
+**Deux réglages bornent l'affichage**, définis dans
+[00-commun.sh](../scripts/03-attaques/00-commun.sh) :
+
+| Variable | Défaut | Effet |
+|---|---|---|
+| `LIGNES_ECRAN` | `12` | au-delà, un marqueur annonce combien de lignes restent et dans quel fichier |
+| `LARGEUR_ECRAN` | `118` | chaque ligne est tronquée à cette largeur, donc jamais repliée |
+
+**Le fichier de preuve reçoit toujours la sortie entière, brute, non éditée.**
+`_ecran` est branché **en aval du `tee`**, jamais en amont. Le rapport cite le
+fichier, la vidéo montre l'écran : les deux n'ont pas les mêmes besoins, et
+c'est la seule raison d'être de ce filtrage. Rien n'est perdu.
+
+À l'écran, une sortie bornée ressemble à ceci :
+
+```
+$ nmap -sV -Pn -p 53,88,135,139,389,445,464,636,3268,3269,3389,5985,9389 ...
+Nmap scan report for 10.10.10.10
+53/tcp   open  domain        Simple DNS Plus
+88/tcp   open  kerberos-sec  Microsoft Windows Kerberos
+389/tcp  open  ldap          Microsoft Windows Active Directory LDAP
+445/tcp  open  microsoft-ds?
+  [... 37 lignes de plus dans A3-nmap-services.txt]
+```
+
+### Quand la ligne décisive n'est pas dans les douze premières
+
+Quatre filtres nommés, posés juste avant l'appel concerné. Chacun ne vaut que
+pour **l'appel qui le suit** : il est remis à zéro ensuite.
+
+| Filtre | Posé sur | Garde |
+|---|---|---|
+| `filtre_ports` | `A3-nmap-services` | les ports ouverts, pas les scripts NSE |
+| `filtre_ldif` | `B1` à `B4` | `sAMAccountName`, `servicePrincipalName`, `userAccountControl`… |
+| `filtre_hashcat` | les passes de cassage | `Status`, `Recovered`, `Progress` — pas le bloc d'état redessiné en boucle |
+| `filtre_motdepasse` | `hashcat --show` | **la tête et la queue de la ligne** |
+
+Ce dernier mérite une explication, parce qu'il est contre-intuitif. Le mot de
+passe cassé se trouve en **fin** de ligne, derrière le hachage :
+
+```
+$krb5asrep$23$u.lemoine@PFA.LOCAL:ffff…1800 caractères…ffff:Football1
+```
+
+Une troncature à la largeur du terminal supprimerait justement `Football1`,
+c'est-à-dire le seul élément que la vidéo doit montrer. Le filtre garde donc
+les deux bouts :
+
+```
+$krb5asrep$23$u.lemoine@PFA.LOCAL:ffffffff  [...]  Football1
+```
+
+Compte à gauche, mot de passe à droite, sur une seule ligne. C'est le plan le
+plus important de la vidéo.
+
+### Si tu veux voir davantage pendant la répétition
+
+```bash
+LIGNES_ECRAN=40 MODE_DEMO=1 ./campagne-complete.sh 1
+```
+
+À réserver à la répétition. Pour l'enregistrement, laisser le défaut :
+[01-enregistrer.sh](../scripts/05-video/01-enregistrer.sh) transmet
+`LARGEUR_ECRAN` calculé sur la géométrie de la prise, pour que les deux restent
+cohérents.
+
+---
+
 ## Phase 1 — Reconnaissance
 
 **Ce que l'attaquant possède au départ : rien.** Un accès réseau, pas un

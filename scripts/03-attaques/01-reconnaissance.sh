@@ -58,6 +58,9 @@ trace 'A2-dns-srv-ldap' \
 # Balayage de services. Pas de categorie "dos" : interdite par la politique
 # AWS et par le perimetre du projet. -Pn parce que le pare-feu Windows
 # ne repond pas au ping, ce qui ferait conclure a tort que l'hote est eteint.
+# Les scripts NSE ajoutent une quarantaine de lignes au resultat : a
+# l'ecran on ne garde que les ports ouverts, le fichier garde tout.
+ECRAN_FILTRE=filtre_ports
 trace 'A3-nmap-services' \
     nmap -sV -Pn -p 53,88,135,139,389,445,464,636,3268,3269,3389,5985,9389 \
          --script "smb2-security-mode,smb2-time,ldap-rootdse" \
@@ -125,17 +128,24 @@ if ! ldapsearch -x -LLL -H ldap://"$DC_IP" \
 fi
 log "Identifiant $USER_BAS valide" OK
 
+# Le LDIF complet fait plusieurs centaines de lignes. A l'ecran, seuls
+# les noms de comptes importent : c'est le contraste avec le refus
+# anonyme de A5 qui fait le resultat du chapitre, pas le detail des
+# attributs -- lesquels restent dans le fichier de preuve.
+ECRAN_FILTRE=filtre_ldif
 trace 'B1-ldap-utilisateurs' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
         '(&(objectCategory=person)(objectClass=user))' \
         sAMAccountName displayName title department userAccountControl
 
+ECRAN_FILTRE=filtre_ldif
 trace 'B2-ldap-groupes' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
         '(objectCategory=group)' sAMAccountName description member
 
+ECRAN_FILTRE=filtre_ldif
 trace 'B3-ldap-ordinateurs' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
@@ -145,6 +155,7 @@ trace 'B3-ldap-ordinateurs' \
 # Les trois requetes qui designent directement les cibles des phases
 # suivantes. Elles appartiennent encore a la reconnaissance : on identifie,
 # on n'exploite pas.
+ECRAN_FILTRE=filtre_ldif
 trace 'B4-ldap-comptes-avec-spn' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \

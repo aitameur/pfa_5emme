@@ -54,6 +54,71 @@ log() {
 }
 
 # --------------------------------------------------------------------------
+# Ce qui part a l'ecran, en mode demonstration
+#
+# LE FICHIER DE PREUVE RECOIT TOUJOURS LA SORTIE ENTIERE, BRUTE, NON EDITEE.
+# Ce qui suit ne reduit QUE l'affichage. Le rapport cite le fichier, la video
+# montre l'ecran : les deux n'ont pas les memes besoins, et c'est la seule
+# raison d'etre de ce filtrage.
+#
+# Deux problemes distincts, deux reponses :
+#
+#   1. LE VOLUME. nmap -sV sur trois hotes rend une centaine de lignes,
+#      ldapsearch sur tous les utilisateurs plusieurs centaines. Le terminal
+#      enregistre fait 32 lignes : la ligne decisive sort de l'ecran avant
+#      que l'oeil l'ait vue. Pire, le montage comprime chaque segment sur son
+#      budget de secondes -- un defilement de 300 lignes y devient une
+#      bouillie illisible, et c'est du temps de video depense pour rien.
+#      -> LIGNES_ECRAN coupe apres N lignes et annonce combien il en reste.
+#
+#   2. LA LARGEUR. Un hachage $krb5tgs$23$ fait environ 1800 caracteres, soit
+#      quinze lignes de terminal a lui tout seul, pour UN seul compte roti.
+#      -> chaque ligne est tronquee a la largeur du terminal.
+#
+# ECRAN_FILTRE sert quand la ligne decisive n'est pas dans les premieres : on
+# le pose juste avant l'appel a trace, qui le consomme puis le remet a zero.
+# Sa valeur est un NOM DE FONCTION, pas une commande evaluee.
+# --------------------------------------------------------------------------
+LIGNES_ECRAN="${LIGNES_ECRAN:-12}"
+LARGEUR_ECRAN="${LARGEUR_ECRAN:-${COLS:-118}}"
+ECRAN_FILTRE=''
+
+# Filtres reutilisables. Ecrits en fonctions et non en chaines : trace les
+# appelle par leur nom dans un tube, sans eval, donc sans la cascade
+# d'echappements qu'imposerait un awk cite dans une variable.
+filtre_ports()   { grep -E '^(Nmap scan report|[0-9]+/(tcp|udp))'; }
+filtre_ldif()    { grep -E '^(sAMAccountName|servicePrincipalName|userAccountControl|operatingSystem|msDS-|description):'; }
+filtre_hashcat() { grep -E '^(Session|Status|Hash\.Mode|Recovered|Progress|Candidates)'; }
+
+# Le mot de passe casse est en FIN de ligne, derriere un hachage de 1800
+# caracteres : une troncature a la largeur du terminal supprimerait justement
+# lui, c'est-a-dire le seul element que la video doit montrer. On garde donc
+# la tete ET la queue.
+filtre_motdepasse() { awk -F: '{ print substr($0,1,42) "  [...]  " $NF }'; }
+
+# _ecran <fichier-de-preuve>   -- lit stdin, n'ecrit qu'a l'ecran
+_ecran() {
+    local fichier="$1" n=0 ligne
+    while IFS= read -r ligne || [ -n "$ligne" ]; do
+        n=$((n + 1))
+        if [ "$n" -le "$LIGNES_ECRAN" ]; then
+            if [ "${#ligne}" -gt "$LARGEUR_ECRAN" ]; then
+                printf '%s...\n' "${ligne:0:$((LARGEUR_ECRAN - 3))}"
+            else
+                printf '%s\n' "$ligne"
+            fi
+        fi
+    done
+    if [ "$n" -eq 0 ]; then
+        printf '%s  [rien a l ecran -- voir %s]%s\n' \
+            "$_c_info" "$(basename "$fichier")" "$_c_off"
+    elif [ "$n" -gt "$LIGNES_ECRAN" ]; then
+        printf '%s  [... %d lignes de plus dans %s]%s\n' \
+            "$_c_info" "$((n - LIGNES_ECRAN))" "$(basename "$fichier")" "$_c_off"
+    fi
+}
+
+# --------------------------------------------------------------------------
 # Preuves
 # --------------------------------------------------------------------------
 
@@ -91,19 +156,28 @@ trace() {
         echo "# --- debut de la sortie brute, non editee ---"
     } > "$fichier"
 
-    # En mode demo la sortie defile aussi a l'ecran, sinon elle ne va que
-    # dans le fichier. PIPESTATUS[0] et non $? : avec un tee en aval, $?
-    # rendrait le code de tee, qui vaut toujours 0, et tout echec passerait
-    # pour un succes dans la trace.
+    # En mode demo la sortie part AUSSI a l'ecran, via _ecran qui la reduit a
+    # ce qui s'y lit ; sinon elle ne va que dans le fichier. Dans les deux
+    # cas le fichier recoit tout : _ecran est en AVAL du tee, jamais en amont.
+    # Voir la section « Ce qui part a l'ecran ».
+    #
+    # PIPESTATUS[0] et non $? : avec un tube en aval, $? rendrait le code du
+    # dernier maillon -- celui d'un grep qui ne trouve rien, par exemple --
+    # et un echec passerait pour un succes, ou l'inverse.
     local code
     if [ "$MODE_DEMO" = '1' ]; then
         printf '%s$%s %s\n' "$_c_info" "$_c_off" "$*"
-        "$@" 2>&1 | tee -a "$fichier"
+        if [ -n "$ECRAN_FILTRE" ]; then
+            "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier"
+        else
+            "$@" 2>&1 | tee -a "$fichier" | _ecran "$fichier"
+        fi
         code=${PIPESTATUS[0]}
     else
         "$@" >> "$fichier" 2>&1
         code=$?
     fi
+    ECRAN_FILTRE=''   # un filtre ne vaut que pour l'appel qui le precede
 
     {
         echo "# --- fin de la sortie brute ---"

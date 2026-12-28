@@ -33,6 +33,11 @@
 #   MODE_DEMO=1 ./campagne-complete.sh              # demonstration, avec pauses
 #   MODE_DEMO=1 PAUSE_DEMO=0 ./campagne-complete.sh # demonstration continue
 #   ./campagne-complete.sh 1 2 3                    # seulement ces phases
+#   LIGNES_ECRAN=30 MODE_DEMO=1 ./campagne-complete.sh 1
+#                                                   # plus de sortie a
+#                                                   # l'ecran (le fichier
+#                                                   # de preuve recoit
+#                                                   # toujours tout)
 #   GARDER_BUTIN=1 ./campagne-complete.sh 3         # sans vider le butin
 #                                                   # (enregistrement video seul)
 #
