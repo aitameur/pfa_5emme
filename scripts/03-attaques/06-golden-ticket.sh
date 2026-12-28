@@ -74,6 +74,7 @@ log "--- 2. Forge d'un ticket pour « $COMPTE_FANTOME » ---"
 log 'Aucun echange reseau : la cle suffit a fabriquer un ticket que le'
 log "controleur acceptera, parce qu'il ne verifie que la signature."
 
+ECRAN_LIGNES=6
 ECRAN_CLE=1   # etape cle de la video : le ticket forge
 trace '20-ticketer-forge' \
     ticketer.py -nthash "$KRBTGT_NT" \

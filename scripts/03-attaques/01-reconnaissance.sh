@@ -61,6 +61,7 @@ trace 'A2-dns-srv-ldap' \
 # Les scripts NSE ajoutent une quarantaine de lignes au resultat : a
 # l'ecran on ne garde que les ports ouverts, le fichier garde tout.
 ECRAN_FILTRE=filtre_ports
+ECRAN_LIGNES=6   # 281 lignes brutes mesurees
 trace 'A3-nmap-services' \
     nmap -sV -Pn -p 53,88,135,139,389,445,464,636,3268,3269,3389,5985,9389 \
          --script "smb2-security-mode,smb2-time,ldap-rootdse" \
@@ -105,6 +106,8 @@ svc_web
 svc_backup
 nexistepas.du.tout
 NOMS
+    ECRAN_FILTRE=filtre_kerbrute
+    ECRAN_LIGNES=3   # 20 lignes brutes mesurees
     trace 'A7-kerbrute-enumeration' \
         kerbrute userenum --dc "$DC_IP" -d "$DOMAINE_FQDN" /tmp/pfa-noms-probables.txt
 else
@@ -134,6 +137,7 @@ log "Identifiant $USER_BAS valide" OK
 # anonyme de A5 qui fait le resultat du chapitre, pas le detail des
 # attributs -- lesquels restent dans le fichier de preuve.
 ECRAN_FILTRE=filtre_ldif
+ECRAN_LIGNES=8   # 186 lignes brutes mesurees
 ECRAN_CLE=1   # etape cle de la video : la liste complete avec un simple identifiant
 trace 'B1-ldap-utilisateurs' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
@@ -141,13 +145,15 @@ trace 'B1-ldap-utilisateurs' \
         '(&(objectCategory=person)(objectClass=user))' \
         sAMAccountName displayName title department userAccountControl
 
-ECRAN_FILTRE=filtre_ldif
+ECRAN_FILTRE=filtre_groupes
+ECRAN_LIGNES=6   # 346 lignes brutes mesurees
 trace 'B2-ldap-groupes' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
         '(objectCategory=group)' sAMAccountName description member
 
 ECRAN_FILTRE=filtre_ldif
+ECRAN_LIGNES=5   # 28 lignes brutes mesurees
 trace 'B3-ldap-ordinateurs' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
@@ -158,6 +164,7 @@ trace 'B3-ldap-ordinateurs' \
 # suivantes. Elles appartiennent encore a la reconnaissance : on identifie,
 # on n'exploite pas.
 ECRAN_FILTRE=filtre_ldif
+ECRAN_LIGNES=6   # 34 lignes brutes mesurees
 trace 'B4-ldap-comptes-avec-spn' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
@@ -165,6 +172,7 @@ trace 'B4-ldap-comptes-avec-spn' \
         sAMAccountName servicePrincipalName msDS-SupportedEncryptionTypes
 
 # UF_DONT_REQUIRE_PREAUTH = 0x400000 = 4194304
+ECRAN_LIGNES=6   # 18 lignes brutes mesurees
 trace 'B5-ldap-sans-preauthentification' \
     ldapsearch -x -LLL -H ldap://"$DC_IP" \
         -D "$USER_BAS@$DOMAINE_FQDN" -w "$PASS_BAS" -b "$BASE_DN" \
@@ -182,6 +190,7 @@ if [ $A_NXC -eq 1 ]; then
     trace 'B7-nxc-politique-mots-de-passe' \
         nxc smb "$DC_IP" -u "$USER_BAS" -p "$PASS_BAS" -d "$DOMAINE_FQDN" --pass-pol
 
+    ECRAN_LIGNES=3   # 27 lignes brutes mesurees
     trace 'B8-nxc-partages' \
         nxc smb $CIBLES -u "$USER_BAS" -p "$PASS_BAS" -d "$DOMAINE_FQDN" --shares
 

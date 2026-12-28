@@ -117,8 +117,9 @@ ECRAN_FILTRE=''
 # MODE_VIDEO : l'etape muette par defaut, parlante sur demande. C'est
 # l'inverse de MODE_DEMO, ou toute etape parle.
 MODE_VIDEO="${MODE_VIDEO:-0}"
-LIGNES_CLE="${LIGNES_CLE:-12}"
+LIGNES_VIDEO="${LIGNES_VIDEO:-4}"
 ECRAN_CLE=''
+ECRAN_LIGNES=''
 
 # _tronquer <largeur> -- replie rien, coupe et marque la coupe.
 _tronquer() {
@@ -136,6 +137,15 @@ _tronquer() {
 filtre_ports()   { grep -E '^(Nmap scan report|[0-9]+/(tcp|udp))'; }
 filtre_ldif()    { grep -E '^(sAMAccountName|servicePrincipalName|userAccountControl|operatingSystem|msDS-|description):'; }
 filtre_hashcat() { grep -E '^(Session|Status|Hash\.Mode|Recovered|Progress|Candidates)'; }
+
+# Mesure du 2026-12-28 sur les preuves reelles : B2 rend 59 groupes, dont 11
+# seulement appartiennent au labo. Les 48 autres sont les groupes integres de
+# Windows, identiques sur tout domaine : du bruit, et 346 lignes pour 11 utiles.
+filtre_groupes() { grep -E '^(sAMAccountName|member): .*(GG_|GL_|GU_)'; }
+
+# kerbrute ouvre sur sept lignes d'art ASCII et une ligne de version. La
+# premiere ligne utile est la dixieme.
+filtre_kerbrute() { grep -E '(VALID USERNAME|Using KDC|Done!|[0-9]+ valid)'; }
 
 # Le mot de passe casse est en FIN de ligne, derriere un hachage de 1800
 # caracteres : une troncature a la largeur du terminal supprimerait justement
@@ -214,20 +224,31 @@ trace() {
     # PIPESTATUS[0] et non $? : avec un tube en aval, $? rendrait le code du
     # dernier maillon -- celui d'un grep qui ne trouve rien, par exemple --
     # et un echec passerait pour un succes, ou l'inverse.
-    # En mode video une etape non marquee est MUETTE : ni commande, ni sortie,
-    # juste sa ligne de bilan plus bas. Seize etapes muettes font seize
-    # lignes, la ou seize etapes bavardes en font deux cent quarante.
-    local parle=1 cle="$ECRAN_CLE"
+    # CHAQUE COMMANDE RESTE VISIBLE ; SEUL SON VOLUME EST REGLE.
+    # Rendre une etape entierement muette supprimait nmap de la video, c'est-a-
+    # dire la commande la plus reconnaissable de toute la reconnaissance. Le
+    # bon reglage n'est pas « quelles etapes montrer » mais « combien de lignes
+    # chacune merite ». Mesure du 2026-12-28 sur les preuves reelles : trois
+    # commandes sur seize produisent 813 des 1018 lignes de la phase 1.
+    #   B2-ldap-groupes   346    A3-nmap-services  281    B1-ldap-utilisateurs 186
+    # Ce sont celles-la qu'on bride, pas les treize autres.
+    #
+    # ECRAN_LIGNES=N pose le budget de l'etape suivante ; 0 la rend muette et
+    # elle rejoint alors la file groupee. ECRAN_CLE ne regle plus le volume :
+    # il ne marque que l'etape apres laquelle on s'arrete.
+    local cle="$ECRAN_CLE" budget
     if [ "$MODE_DEMO" != '1' ]; then
-        parle=0
-    elif [ "$MODE_VIDEO" = '1' ] && [ "$cle" != '1' ]; then
-        parle=0
+        budget=0                      # mode rejeu : rien a l'ecran
+    elif [ -n "$ECRAN_LIGNES" ]; then
+        budget="$ECRAN_LIGNES"        # budget explicite de cette etape
+    elif [ "$MODE_VIDEO" = '1' ]; then
+        budget="$LIGNES_VIDEO"        # defaut video, serre
+    else
+        budget="$LIGNES_ECRAN"        # defaut demo, large
     fi
 
-    local code limite="$LIGNES_ECRAN"
-    [ "$MODE_VIDEO" = '1' ] && limite="$LIGNES_CLE"
-
-    if [ "$parle" = '1' ]; then
+    local code
+    if [ "$budget" -gt 0 ]; then
         # La commande est tronquee elle aussi : un ldapsearch avec son filtre
         # et ses attributs depasse 300 caracteres, soit trois lignes repliees
         # pour la seule annonce. Voir le point 2 de la section « ecran ».
@@ -236,9 +257,9 @@ trace() {
         _vider_muettes
         printf '%s$%s %s\n' "$_c_info" "$_c_off" "$(_tronquer "$LARGEUR_ECRAN" "$*")"
         if [ -n "$ECRAN_FILTRE" ]; then
-            "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier" "$limite"
+            "$@" 2>&1 | tee -a "$fichier" | $ECRAN_FILTRE | _ecran "$fichier" "$budget"
         else
-            "$@" 2>&1 | tee -a "$fichier" | _ecran "$fichier" "$limite"
+            "$@" 2>&1 | tee -a "$fichier" | _ecran "$fichier" "$budget"
         fi
         code=${PIPESTATUS[0]}
     else
@@ -247,6 +268,7 @@ trace() {
     fi
     ECRAN_FILTRE=''   # un filtre ne vaut que pour l'appel qui le precede
     ECRAN_CLE=''      # idem : marque une etape, pas toutes celles qui suivent
+    ECRAN_LIGNES=''   # idem : un budget vaut pour une etape
 
     {
         echo "# --- fin de la sortie brute ---"
@@ -258,7 +280,15 @@ trace() {
     # trentaine de caracteres de bruit, seize fois par phase. En mode video on
     # ne l'affiche plus : le dossier du chapitre est annonce une fois au debut.
     if [ "$MODE_VIDEO" = '1' ]; then
-        if [ "$cle" != '1' ]; then
+        if [ "$budget" -gt 0 ] && [ "$code" -eq 0 ]; then
+            # Rien a dire : la commande ET sa sortie viennent de s'afficher, et
+            # la ligne « [... N lignes de plus dans X.txt] » nomme deja le
+            # fichier quand il y a eu troncature. Seize lignes de bilan par
+            # phase pour reaffirmer seize succes deja visibles, c'est une demi
+            # hauteur d'ecran. Un ECHEC, lui, garde sa ligne : il ne doit
+            # jamais passer inapercu.
+            :
+        elif [ "$budget" -le 0 ]; then
             # Etape muette : elle ne prend pas une ligne, elle rejoint la file
             # que le prochain affichage reel videra en une seule ligne.
             local tag="${nom%%-*}"

