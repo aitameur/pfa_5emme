@@ -1,0 +1,893 @@
+% ════════════════════════════════════════════════════════════════════
+%  PFA 5eme annee — Sujet 2
+%  Advanced Active Directory Penetration Testing
+%
+%  LES OUTILS DE LA CAMPAGNE D'INTRUSION
+%  Document technique accompagnant le rapport et la demonstration video.
+%
+%  Compilation : build.ps1  (deux passes pdflatex)
+%  Jamais latexmk : MiKTeX le livre en Perl, absent de la machine.
+%
+%  Toutes les commandes reproduites ici ont ete REELLEMENT executees
+%  pendant la campagne du 2026-12-28 sur l'etat 20-vulnerable. Aucune
+%  n'est reconstituee de memoire : elles sont relevees dans les en-tetes
+%  « # Commande : » des fichiers de preuve.
+% ════════════════════════════════════════════════════════════════════
+
+\documentclass[11pt,a4paper]{report}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Latin Modern Roman}
+  \setmonofont{Latin Modern Mono}
+\fi
+\usepackage[french]{babel}
+
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm, headheight=15pt]{geometry}
+\usepackage{microtype}
+
+% ── Palette, identique au rapport : niveaux de gris sobres ──────────
+\usepackage[dvipsnames,table]{xcolor}
+\definecolor{encre}{HTML}{1A1A1A}
+\definecolor{ardoise}{HTML}{4D4D4D}
+\definecolor{gristres}{HTML}{909090}
+\definecolor{grisclair}{HTML}{E6E6E6}
+\definecolor{grisfond}{HTML}{F4F4F4}
+\definecolor{griscadre}{HTML}{D0D0D0}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Les outils de la campagne d'intrusion - PFA 5eme annee},
+  pdfsubject={Advanced Active Directory Penetration Testing},
+  colorlinks=true, linkcolor=ardoise, urlcolor=ardoise
+}
+
+% ── Listings ────────────────────────────────────────────────────────
+% Les traces brutes contiennent des accents : sous pdflatex un verbatim
+% casse la compilation dessus. On passe donc par lstlisting avec les
+% correspondances explicites.
+\usepackage{listings}
+\lstdefinestyle{cmd}{
+  basicstyle=\ttfamily\footnotesize\color{encre},
+  backgroundcolor=\color{grisfond},
+  frame=single, framerule=0.4pt, rulecolor=\color{griscadre},
+  breaklines=true, breakatwhitespace=false,
+  postbreak=\mbox{\textcolor{gristres}{$\hookrightarrow$}\space},
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=6pt, xrightmargin=0pt,
+  aboveskip=6pt, belowskip=6pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+           {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1 {ù}{{\`u}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {È}{{\`E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+\lstset{style=cmd}
+
+% ── Titres ──────────────────────────────────────────────────────────
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{encre}}
+  {\color{gristres}\normalsize\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {8pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{encre}}{\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{ardoise}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{ardoise}Les outils de la campagne d'intrusion}
+\fancyhead[R]{\footnotesize\color{ardoise}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlist[itemize]{itemsep=2pt, topsep=4pt, parsep=0pt}
+\setlist[description]{itemsep=3pt, topsep=5pt, parsep=0pt, font=\normalfont\bfseries\color{encre}}
+
+% ── Macros ──────────────────────────────────────────────────────────
+% \leavevmode est indispensable : dans une cellule p{} de tableau, le \small
+% du groupe modifie \baselineskip, mais le groupe se referme AVANT le \par
+% implicite de fin de cellule. La premiere ligne tombe alors d'un cran et la
+% cellule cesse d'etre alignee sur ses voisines -- visible dans le tableau de
+% synthese, ou chaque nom d'outil s'affichait sous son protocole au lieu d'en
+% face. C'est aussi ce qui produisait l'« Infinite glue shrinkage ».
+\newcommand{\cmd}[1]{\leavevmode{\ttfamily\small\color{encre}#1}}
+
+% Fiche d'outil : nom, provenance, phases ou il intervient.
+%
+% \section et non \subsection : les chapitres d'outils n'ont pas de
+% section intermediaire, et un \subsection s'y numerotait « 2.0.1 ».
+%
+% Pas de tabular a colonnes p{} : le \footnotesize d'une cellule modifie
+% \baselineskip, mais le groupe se referme avant le \par implicite de fin
+% de cellule -- la premiere ligne tombe alors d'un cran, et les deux
+% colonnes cessent d'etre alignees. \makebox evite le probleme en restant
+% en mode horizontal.
+\newcommand{\outil}[3]{%
+  \section{#1}%
+  \nopagebreak
+  \noindent{\footnotesize\color{ardoise}%
+    \makebox[2.3cm][l]{Provenance}#2\\
+    \makebox[2.3cm][l]{Phases}#3}%
+  \par\vspace{8pt}%
+}
+
+\newcommand{\rubrique}[1]{\par\vspace{4pt}\noindent\textbf{\color{encre}#1}\par\vspace{2pt}}
+
+\begin{document}
+
+% ════════════════════════════════════════════════════════════════════
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+
+{\color{gristres}\large Projet de fin d'annee --- 5\textsuperscript{e} annee}\\[4pt]
+{\color{gristres}\large Sujet 2}\\[28pt]
+
+{\color{encre}\Huge\bfseries Les outils de la campagne\\[8pt] d'intrusion}\\[20pt]
+
+{\color{ardoise}\Large Advanced Active Directory Penetration Testing}\\[6pt]
+{\color{ardoise}\large Attaques et elevation de privileges dans un domaine Windows}\\[36pt]
+
+\rule{0.6\textwidth}{0.4pt}\\[14pt]
+
+\begin{minipage}{0.8\textwidth}
+\centering\color{ardoise}\normalsize
+Document technique accompagnant le rapport et la demonstration video.\\[8pt]
+Seize outils, leur role exact dans la chaine d'attaque, la commande
+reellement executee, ce que son resultat demontre, et la contre-mesure
+qui lui correspond.
+\end{minipage}\\[30pt]
+
+\rule{0.6\textwidth}{0.4pt}\\[20pt]
+
+{\color{gristres}\normalsize Domaine \cmd{pfa.local} --- etat \cmd{20-vulnerable}}\\[4pt]
+{\color{gristres}\normalsize Campagne du 28 decembre 2026}
+
+\vfill
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{La chaine d'outils}
+
+\section{Pourquoi ce document}
+
+La video de demonstration montre seize outils s'enchainer en cinq
+minutes. A cette vitesse, un spectateur voit defiler des commandes sans
+pouvoir les examiner. Ce document fixe par ecrit ce que la video ne peut
+que suggerer : pour chaque outil, ce qu'il fait reellement, la commande
+exacte qui a ete lancee, ce que son resultat prouve, et ce qui l'aurait
+arrete.
+
+Toutes les commandes reproduites ici ont ete \textbf{reellement
+executees} pendant la campagne du 28 decembre 2026. Elles sont relevees
+dans les en-tetes \cmd{\# Commande :} des fichiers de preuve, et non
+reconstituees de memoire.
+
+\section{Une remarque qui vaut pour les seize}
+
+Aucun de ces outils n'exploite une vulnerabilite logicielle. Il n'y a
+dans toute la campagne ni depassement de tampon, ni injection, ni code
+malveillant depose sur une machine. Chaque outil se contente de
+\textbf{parler un protocole standard comme il a ete concu}, en posant
+des questions auxquelles Active Directory est programme pour repondre.
+
+C'est la difficulte centrale du sujet, et la raison pour laquelle le
+chapitre durcissement ne peut pas se contenter d'un correctif : on ne
+corrige pas Kerberos, on corrige la \textbf{configuration} qui rend ses
+reponses dangereuses.
+
+\section{Vue d'ensemble}
+
+\begin{longtable}{@{}p{0.26\textwidth} p{0.30\textwidth} p{0.36\textwidth}@{}}
+\toprule
+\textbf{Outil} & \textbf{Protocole} & \textbf{Role dans la chaine} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Outil} & \textbf{Protocole} & \textbf{Role dans la chaine} \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textit{\color{ardoise}Reconnaissance}} \\
+\addlinespace[2pt]
+\cmd{dig}            & DNS            & localiser le controleur de domaine \\
+\cmd{nmap}           & TCP, SMB, LDAP & dresser la carte des services \\
+\cmd{ldapsearch}     & LDAP           & interroger l'annuaire \\
+\cmd{smbclient}      & SMB            & tester la session nulle \\
+\cmd{kerbrute}       & Kerberos       & deviner des comptes sans s'authentifier \\
+\cmd{netexec}        & SMB, LDAP      & politique de mots de passe, partages, quota \\
+\addlinespace[4pt]
+\multicolumn{3}{@{}l}{\textit{\color{ardoise}Cassage hors ligne}} \\
+\addlinespace[2pt]
+\cmd{hashcat}        & aucun          & retrouver les mots de passe, sans reseau \\
+\addlinespace[4pt]
+\multicolumn{3}{@{}l}{\textit{\color{ardoise}Kerberos --- suite Impacket}} \\
+\addlinespace[2pt]
+\cmd{GetNPUsers.py}  & Kerberos AS-REQ & AS-REP Roasting \\
+\cmd{GetUserSPNs.py} & Kerberos TGS-REQ & Kerberoasting \\
+\cmd{getTGT.py}      & Kerberos AS-REQ & obtenir un ticket d'octroi \\
+\cmd{getST.py}       & S4U2Self, S4U2Proxy & abuser de la delegation \\
+\cmd{secretsdump.py} & DRSUAPI, SAM   & repliquer les secrets \\
+\cmd{ticketer.py}    & aucun          & forger un ticket hors ligne \\
+\cmd{lookupsid.py}   & MS-LSAT        & retrouver l'identifiant du domaine \\
+\cmd{addcomputer.py} & LDAP, SAMR     & creer un compte machine \\
+\addlinespace[4pt]
+\multicolumn{3}{@{}l}{\textit{\color{ardoise}Abus de droits et cartographie}} \\
+\addlinespace[2pt]
+\cmd{bloodyAD}       & LDAP           & lire et ecrire les droits de l'annuaire \\
+\cmd{bloodhound-ce-python} & LDAP, SMB & cartographier les chemins d'attaque \\
+\bottomrule
+\end{longtable}
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{Reconnaissance}
+
+Cette phase repond a une seule question : \emph{que peut apprendre
+quelqu'un qui n'a rien ?} Les six outils qui suivent se divisent en deux
+postures. Les cinq premiers travaillent \textbf{sans aucun identifiant}.
+Le dernier suppose qu'un compte ordinaire a ete obtenu --- hypothese du
+scenario, et le reste du document montre qu'on peut s'en passer.
+
+\outil{dig}{\cmd{dnsutils}, paquet Debian standard}{Phase 1, etapes A1 et A2}
+
+\rubrique{Ce qu'il fait}
+Interroge le DNS. Active Directory publie l'emplacement de ses services
+dans des enregistrements \cmd{SRV} sous \cmd{\_msdcs}, parce que les
+postes membres doivent pouvoir trouver leur controleur sans
+configuration manuelle. Cette publication est \textbf{indispensable au
+fonctionnement du domaine} et lisible par quiconque peut interroger le
+serveur DNS.
+
+\rubrique{Commande executee}
+\begin{lstlisting}
+dig +noall +answer @10.10.10.10 _kerberos._tcp.dc._msdcs.pfa.local SRV
+dig +noall +answer @10.10.10.10 _ldap._tcp.dc._msdcs.pfa.local SRV
+\end{lstlisting}
+
+\rubrique{Resultat obtenu}
+\begin{lstlisting}
+_kerberos._tcp.dc._msdcs.pfa.local. 600 IN SRV 0 100 88 dc01.pfa.local.
+_ldap._tcp.dc._msdcs.pfa.local.     600 IN SRV 0 100 389 dc01.pfa.local.
+\end{lstlisting}
+
+\rubrique{Ce que ca prouve}
+Le nom du domaine, le nom du controleur et les ports de ses services
+sont obtenus en deux requetes, sans authentification. C'est le point de
+depart de toute la campagne.
+
+\rubrique{Contre-mesure}
+Aucune, et c'est important a dire : supprimer ces enregistrements
+casserait le domaine. La seule reponse est de ne pas exposer le DNS du
+domaine a des reseaux non maitrises.
+
+\outil{nmap}{paquet Debian standard}{Phase 1, etape A3}
+
+\rubrique{Ce qu'il fait}
+Balaie les ports, identifie les services et execute des scripts NSE qui
+interrogent SMB et LDAP. Les trois scripts retenus sont choisis, pas
+pris au hasard : \cmd{smb2-security-mode} indique si la signature SMB
+est exigee, \cmd{smb2-time} donne l'heure du controleur, et
+\cmd{ldap-rootdse} lit l'entree racine de l'annuaire.
+
+\rubrique{Commande executee}
+\begin{lstlisting}
+nmap -sV -Pn -p 53,88,135,139,389,445,464,636,3268,3269,3389,5985,9389 \
+     --script smb2-security-mode,smb2-time,ldap-rootdse \
+     10.10.10.10 10.10.10.20 10.10.10.21
+\end{lstlisting}
+
+\rubrique{Ce que ca prouve}
+Le port 88 ouvert signe un controleur de domaine Kerberos. Le 389 et le
+636 signent LDAP et LDAPS, le 3268 le catalogue global. L'heure rendue
+par \cmd{smb2-time} sert ensuite a verifier l'ecart d'horloge, que
+Kerberos refuse au-dela de cinq minutes.
+
+\rubrique{Detection}
+C'est le seul outil de la campagne qui soit \textbf{bruyant}. Un balayage
+de treize ports sur trois hotes est detectable par n'importe quelle sonde
+reseau. Tout le reste de la chaine passe pour du trafic legitime.
+
+\outil{ldapsearch}{\cmd{ldap-utils}, paquet Debian standard}{Phase 1, etapes A4, A5 et B1 a B6}
+
+\rubrique{Ce qu'il fait}
+Client LDAP generique. C'est l'outil le plus utilise de toute la
+campagne --- onze invocations --- et le plus revelateur, parce qu'il ne
+fait rien d'autre que poser a l'annuaire les questions pour lesquelles
+il existe.
+
+\rubrique{Les deux commandes a lire cote a cote}
+Anonyme, l'enumeration est refusee :
+\begin{lstlisting}
+ldapsearch -x -LLL -H ldap://10.10.10.10 -b "DC=pfa,DC=local" \
+           "(objectClass=user)" sAMAccountName
+
+Operations error (1)
+Additional information: 000004DC: LdapErr: DSID-0C090E00, comment: In order
+to perform this operation a successful bind must be completed
+\end{lstlisting}
+
+Avec un compte ordinaire, l'annuaire entier se livre :
+\begin{lstlisting}
+ldapsearch -x -LLL -H ldap://10.10.10.10 -D "j.martin@pfa.local" -w '...' \
+           -b "DC=pfa,DC=local" "(&(objectCategory=person)(objectClass=user))" \
+           sAMAccountName displayName title department userAccountControl
+\end{lstlisting}
+
+\rubrique{Les trois requetes qui cartographient la suite}
+Les comptes porteurs d'un SPN, cibles du Kerberoasting :
+\begin{lstlisting}
+(servicePrincipalName=*)
+\end{lstlisting}
+
+Les comptes sans pre-authentification, cibles de l'AS-REP Roasting :
+\begin{lstlisting}
+(userAccountControl:1.2.840.113556.1.4.803:=4194304)
+\end{lstlisting}
+Le nombre 4194304 est le bit \cmd{UF\_DONT\_REQUIRE\_PREAUTH} ; l'OID
+\cmd{1.2.840.113556.1.4.803} designe le filtre \emph{bitwise AND} de LDAP,
+qui teste un bit precis dans un entier.
+
+Les trois formes de delegation en une seule requete :
+\begin{lstlisting}
+(|(userAccountControl:1.2.840.113556.1.4.803:=524288)
+  (msDS-AllowedToDelegateTo=*)
+  (msDS-AllowedToActOnBehalfOfOtherIdentity=*))
+\end{lstlisting}
+
+\rubrique{Ce que ca prouve}
+Un compte sans le moindre privilege obtient les 31 comptes du domaine,
+ses 59 groupes, ses quatre machines, et surtout la liste exacte des
+comptes vulnerables. La reconnaissance ne \emph{devine} rien : elle
+\emph{lit}.
+
+\rubrique{Contre-mesure}
+On ne peut pas interdire la lecture de l'annuaire a ses propres
+utilisateurs. On peut en revanche supprimer ce qu'elle revele : retirer
+les SPN inutiles, reactiver la pre-authentification, supprimer les
+delegations. C'est exactement le programme du durcissement.
+
+\outil{smbclient}{\cmd{smbclient}, paquet Debian standard}{Phase 1, etape A6}
+
+\rubrique{Ce qu'il fait}
+Tente une connexion SMB \textbf{sans identifiant} --- la session nulle.
+Sur les versions anciennes de Windows, elle livrait la liste des
+utilisateurs et des partages.
+
+\rubrique{Commande executee}
+\begin{lstlisting}
+smbclient -L //10.10.10.10 -N
+\end{lstlisting}
+
+\rubrique{Ce que ca prouve}
+\textbf{Un resultat negatif, et c'est voulu.} La connexion anonyme
+aboutit, mais aucun partage n'est liste et SMB1 est desactive. Windows
+Server 2022 ferme cette porte par defaut. Cette etape figure dans la
+campagne pour montrer qu'une partie des vulnerabilites historiques sont
+desormais corrigees d'origine --- un rapport qui ne presenterait que les
+attaques reussies serait malhonnete.
+
+\outil{kerbrute}{binaire Go, projet \texttt{ropnop/kerbrute}}{Phase 1, etape A7}
+
+\rubrique{Ce qu'il fait}
+Devine l'existence de comptes \textbf{sans jamais s'authentifier}. Le
+centre de distribution Kerberos repond differemment selon que le compte
+demande existe ou non : \cmd{KDC\_ERR\_C\_PRINCIPAL\_UNKNOWN} pour un
+compte inconnu, \cmd{KDC\_ERR\_PREAUTH\_REQUIRED} pour un compte
+existant. Cette difference suffit.
+
+\rubrique{Commande executee}
+\begin{lstlisting}
+kerbrute userenum --dc 10.10.10.10 -d pfa.local /tmp/pfa-noms-probables.txt
+\end{lstlisting}
+
+\rubrique{Resultat obtenu}
+Sept comptes valides, obtenus sans aucun identifiant :
+\begin{lstlisting}
+[+] VALID USERNAME:  administrator@pfa.local
+[+] VALID USERNAME:  j.martin@pfa.local
+[+] VALID USERNAME:  t.dubois@pfa.local
+[+] VALID USERNAME:  c.bernard@pfa.local
+[+] VALID USERNAME:  svc_web@pfa.local
+[+] VALID USERNAME:  svc_sql@pfa.local
+[+] VALID USERNAME:  svc_backup@pfa.local
+\end{lstlisting}
+
+\rubrique{Pourquoi c'est important}
+Ces sept noms, combines a l'absence de seuil de verrouillage mesuree
+plus loin, suffisent a monter une pulverisation de mots de passe. C'est
+la reponse a l'objection \emph{« vous vous etes donne un compte »} :
+l'attaquant pouvait l'obtenir lui-meme.
+
+\rubrique{Detection}
+Chaque tentative genere un evenement \textbf{4768} sur le controleur.
+Une rafale de \cmd{KDC\_ERR\_C\_\allowbreak PRINCIPAL\_UNKNOWN} est un signal
+--- a condition que l'audit Kerberos soit active, ce qu'il n'est pas par
+defaut.
+
+\outil{netexec (nxc)}{PyPI, successeur de CrackMapExec}{Phases 1 et 7}
+
+\rubrique{Ce qu'il fait}
+Couteau suisse SMB et LDAP. Trois usages dans la campagne.
+
+\rubrique{La politique de mots de passe}
+\begin{lstlisting}
+nxc smb 10.10.10.10 -u j.martin -p '...' -d pfa.local --pass-pol
+\end{lstlisting}
+Resultat decisif :
+\begin{lstlisting}
+Minimum password length: 7
+Account Lockout Threshold: None
+\end{lstlisting}
+\textbf{Aucun seuil de verrouillage.} Un attaquant peut essayer des mots
+de passe indefiniment. C'est la vulnerabilite qui rend credible tout le
+reste de la chaine.
+
+\rubrique{Le quota de comptes machine}
+\begin{lstlisting}
+nxc ldap 10.10.10.10 -u j.martin -p '...' -d pfa.local -M maq
+
+MachineAccountQuota: 10
+\end{lstlisting}
+Tout utilisateur authentifie peut creer dix comptes machine. C'est le
+prerequis de l'attaque RBCD de la phase 7.
+
+\rubrique{Les partages}
+\cmd{-{}-shares} sur les trois hotes montre que \cmd{SYSVOL} et
+\cmd{NETLOGON} sont lisibles par tout utilisateur --- normal, mais c'est
+par la que transitent les preferences de strategie de groupe.
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{Cassage hors ligne}
+
+\outil{hashcat}{paquet Debian standard}{Phases 2 et 3, six invocations}
+
+\rubrique{Ce qu'il fait}
+Retrouve un mot de passe a partir d'un condensat, \textbf{sans aucun
+contact avec le domaine}. C'est le point le plus important de toute la
+campagne du point de vue de la detection : une fois le condensat obtenu,
+le cassage est invisible. Pas de tentative de connexion, pas de compte
+verrouille, pas d'evenement dans le journal.
+
+\rubrique{Les trois modes utilises}
+\begin{longtable}{@{}p{0.12\textwidth} p{0.40\textwidth} p{0.40\textwidth}@{}}
+\toprule
+\textbf{Mode} & \textbf{Format} & \textbf{Phase} \\
+\midrule
+\cmd{18200} & \cmd{\$krb5asrep\$23\$} --- AS-REP, RC4 & AS-REP Roasting \\
+\cmd{13100} & \cmd{\$krb5tgs\$23\$} --- TGS-REP, RC4 & Kerberoasting \\
+\cmd{19700} & \cmd{\$krb5tgs\$18\$} --- TGS-REP, AES256 & jamais : aucun ticket en AES \\
+\bottomrule
+\end{longtable}
+
+\rubrique{Le 23 qui change tout}
+Dans \cmd{\$krb5tgs\$23\$}, le nombre \textbf{23} designe le chiffrement
+RC4-HMAC, dont la cle \textbf{est} le condensat NT du compte. C'est ce
+qui rend le cassage rapide. En AES256 --- type 18, mode 19700 --- la
+derivation de cle passe par 4096 iterations de PBKDF2, et les memes mots
+de passe auraient tenu bien plus longtemps.
+
+\rubrique{Dictionnaire seul}
+\begin{lstlisting}
+hashcat -m 13100 -a 0 tgs.hash /usr/share/wordlists/rockyou.txt --force
+\end{lstlisting}
+Resultat : \cmd{Recovered: 2/4}. Deux comptes tombent, \cmd{svc\_sql}
+(\cmd{Password1}) et \cmd{svc\_web} (\cmd{Sunshine1}), tous deux
+presents a l'identique dans \cmd{rockyou.txt}.
+
+\rubrique{Attaque hybride --- la demonstration centrale}
+\begin{lstlisting}
+hashcat -m 13100 -a 6 tgs.hash mots-cibles.txt '?d?d?d?d?s'
+\end{lstlisting}
+Resultat : \cmd{Recovered: 3/4}. Le mode \cmd{-a 6} accole un masque a
+droite de chaque mot du dictionnaire. Le masque se lit :
+\begin{description}
+  \item[\cmd{?d}] un chiffre, 10 possibilites
+  \item[\cmd{?s}] un caractere special, 33 possibilites
+\end{description}
+soit \cmd{?d?d?d?d?s} = quatre chiffres puis un symbole, et
+$10^4 \times 33 = 330\,000$ candidats par mot. Applique au mot
+\cmd{Pfa}, il reconstruit \cmd{Pfa2026!}.
+
+\rubrique{Ce que ca demontre}
+Un espace de recherche \textbf{neuf fois plus petit} que
+\cmd{rockyou.txt} atteint un mot de passe que \cmd{rockyou} n'avait pas.
+Un dictionnaire generique mesure la \emph{popularite} d'un mot de passe,
+pas sa \emph{resistance}. Et le vocabulaire utilise ici est construit
+sur le seul nom du domaine, lisible anonymement dans le rootDSE.
+
+\rubrique{Le quatrieme compte}
+\cmd{svc\_share} porte un mot de passe de 32 caracteres aleatoires. Il a
+ete roti comme les trois autres, son condensat a bien ete obtenu, et il
+a tenu. \textbf{C'est le temoin de l'experience} : le SPN n'est pas la
+vulnerabilite, la faiblesse du mot de passe l'est.
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{Kerberos --- la suite Impacket}
+
+Impacket est une bibliotheque Python d'implementation des protocoles
+Microsoft, accompagnee d'exemples devenus des outils de reference. Huit
+d'entre eux sont utilises ici.
+
+\medskip
+\noindent\textbf{Un piege de nommage.} Les commandes s'appellent
+\cmd{GetNPUsers.py}, \cmd{GetUserSPNs.py} ou encore
+\cmd{secretsdump.py}. Le prefixe \cmd{impacket-} que l'on trouve dans
+beaucoup de tutoriels est
+une particularite de l'empaquetage Kali ; l'installation par
+\cmd{pipx} depuis PyPI conserve les noms d'origine.
+
+\outil{GetNPUsers.py}{Impacket}{Phase 2, AS-REP Roasting}
+
+\rubrique{Ce qu'il fait}
+Demande au controleur un ticket initial pour une liste de comptes.
+Normalement, Kerberos exige une \emph{pre-authentification} : le client
+doit d'abord prouver qu'il connait le mot de passe. Quand le drapeau
+\cmd{UF\_DONT\_REQUIRE\_PREAUTH} est pose sur un compte, cette etape
+saute, et \textbf{le controleur renvoie a n'importe qui} une reponse
+chiffree avec la cle de ce compte.
+
+\rubrique{Commande executee}
+\begin{lstlisting}
+GetNPUsers.py pfa.local/ -usersfile noms-candidats.txt \
+              -dc-ip 10.10.10.10 -no-pass -format hashcat
+\end{lstlisting}
+
+\rubrique{Resultat}
+Trois condensats \cmd{\$krb5asrep\$23\$} obtenus \textbf{sans le moindre
+identifiant}. Deux sont casses : \cmd{l.fontaine} (\cmd{Football1}) et
+\cmd{y.breton} (\cmd{Welcome1}).
+
+\rubrique{Pourquoi c'est l'attaque la plus importante du projet}
+C'est la seule qui ne demande \textbf{rien} au depart. Elle repond donc
+a elle seule a l'objection sur le compte de depart : la chaine complete
+peut partir de zero.
+
+\rubrique{Contre-mesure}
+Retirer le drapeau. Il n'existe qu'une poignee de cas legitimes ---
+quelques clients Unix anciens --- et chacun merite un examen.
+
+\outil{GetUserSPNs.py}{Impacket}{Phase 3, Kerberoasting}
+
+\rubrique{Ce qu'il fait}
+Demande un ticket de service pour chaque SPN du domaine. Le ticket rendu
+est chiffre avec la cle du compte qui porte le SPN. Quand ce compte est
+un \textbf{compte utilisateur} dont un humain a choisi le mot de passe,
+ce chiffrement devient une offre de cassage hors ligne.
+
+\rubrique{Les deux invocations}
+Lister d'abord, sans rien demander :
+\begin{lstlisting}
+GetUserSPNs.py pfa.local/l.fontaine:Football1 -dc-ip 10.10.10.10
+\end{lstlisting}
+Puis demander les tickets :
+\begin{lstlisting}
+GetUserSPNs.py pfa.local/l.fontaine:Football1 -dc-ip 10.10.10.10 \
+               -request -outputfile tgs.hash
+\end{lstlisting}
+
+\rubrique{Le point fondamental}
+Tout utilisateur \emph{authentifie} peut demander un ticket pour
+n'importe quel SPN. \textbf{Rien ne permet de refuser} : c'est le
+fonctionnement normal de Kerberos. Le controleur ne peut pas distinguer
+une demande legitime d'une demande d'attaquant.
+
+\rubrique{Contre-mesure}
+Trois leviers, cumulables : un mot de passe long et aleatoire ; un
+compte de service gere de groupe (gMSA), dont Windows change lui-meme le
+mot de passe tous les trente jours avec 120 caracteres ; et
+\cmd{msDS-SupportedEncryptionTypes} force a AES, qui supprime les
+condensats \cmd{\$krb5tgs\$23\$}.
+
+\outil{getTGT.py}{Impacket}{Phase 4}
+
+\rubrique{Ce qu'il fait}
+Obtient un ticket d'octroi de tickets a partir d'un mot de passe et
+l'ecrit dans un fichier \cmd{.ccache}. C'est la conversion d'un mot de
+passe casse en identite Kerberos utilisable.
+
+\begin{lstlisting}
+getTGT.py pfa.local/svc_web:Sunshine1 -dc-ip 10.10.10.10
+\end{lstlisting}
+
+\rubrique{A savoir}
+La variable d'environnement \cmd{KRB5CCNAME} designe le ticket que les
+outils suivants utiliseront. \textbf{Ne pas la vider entre deux etapes
+est une source d'erreurs trompeuses} : un ticket perime ou destine a un
+autre compte produit un \cmd{KDC\_ERR\_TGT\_REVOKED} qui ressemble a un
+echec de l'attaque. Les scripts de la campagne la vident explicitement.
+
+\outil{getST.py}{Impacket}{Phases 4 et 7}
+
+\rubrique{Ce qu'il fait}
+Enchaine les deux extensions de delegation de Kerberos.
+\begin{description}
+  \item[S4U2Self] le compte de service obtient un ticket \textbf{pour
+    lui-meme}, au nom d'un autre utilisateur, sans que celui-ci
+    intervienne ni soit informe.
+  \item[S4U2Proxy] ce ticket est echange contre un ticket de service
+    vers une autre ressource.
+\end{description}
+
+\rubrique{Commande executee --- delegation contrainte}
+\begin{lstlisting}
+getST.py -spn ldap/dc01.pfa.local -impersonate Administrator \
+         pfa.local/svc_web:Sunshine1 -dc-ip 10.10.10.10
+\end{lstlisting}
+
+\rubrique{Ce que ca prouve}
+Le controleur delivre un ticket LDAP \textbf{au nom de l'administrateur
+du domaine} a un compte de service dont le mot de passe etait
+\cmd{Sunshine1}. L'administrateur n'a rien fait, ne s'est pas connecte,
+et ne le saura pas.
+
+\rubrique{Contre-mesure}
+Supprimer la delegation contrainte quand elle n'est pas necessaire, et
+marquer les comptes sensibles \emph{« compte sensible, ne peut etre
+delegue »} --- ou mieux, les placer dans le groupe \cmd{Protected
+Users}.
+
+\outil{secretsdump.py}{Impacket}{Phases 4, 6 et 7}
+
+\rubrique{Ce qu'il fait}
+Deux usages tres differents sous le meme nom.
+\begin{description}
+  \item[DCSync] demande au controleur de \textbf{repliquer} des secrets,
+    en utilisant le protocole DRSUAPI prevu pour la replication entre
+    controleurs.
+  \item[Vidage local] extrait la base SAM, les cles du compte machine et
+    les condensats de connexion mis en cache sur un poste.
+\end{description}
+
+\rubrique{DCSync}
+\begin{lstlisting}
+secretsdump.py -k -no-pass -just-dc-user krbtgt dc01.pfa.local
+\end{lstlisting}
+Resultat : le condensat NT de \cmd{krbtgt},
+\cmd{97abbed5707a0d87013cf68c7f616999}. C'est la cle de voute du
+domaine : elle signe tous les tickets Kerberos.
+
+\rubrique{Le point le plus inquietant de la campagne}
+Du point de vue du controleur, cette requete est
+\textbf{indiscernable d'une replication legitime} entre controleurs de
+domaine. Ni depassement de tampon, ni fichier depose, ni service
+installe : rien qu'un protocole utilise comme il a ete concu, par un
+compte qui n'aurait pas du y avoir droit.
+
+\rubrique{Detection}
+Evenement \textbf{4662} avec le GUID de l'extension
+\cmd{DS-Replication-Get-Changes-All}. La detection ne repose pas sur la
+requete elle-meme --- elle est legitime --- mais sur
+\textbf{l'identite qui la formule} : tout compte qui n'est pas un
+controleur de domaine est suspect.
+
+\rubrique{Vidage local sur WS02}
+\begin{lstlisting}
+secretsdump.py -k -no-pass ws02.pfa.local
+\end{lstlisting}
+Livre la base SAM, les cles \cmd{\$MACHINE.ACC}, et surtout les
+condensats de connexion en cache au format \cmd{\$DCC2\$}. Ceux-ci ne se
+rejouent pas tels quels, mais se cassent hors ligne
+(\cmd{hashcat -m 2100}) : un poste ordinaire offre donc un chemin
+supplementaire vers un compte a privileges.
+
+\outil{ticketer.py}{Impacket}{Phase 6, Golden Ticket}
+
+\rubrique{Ce qu'il fait}
+Fabrique un ticket Kerberos \textbf{hors ligne}, sans aucun echange
+reseau. Avec la cle de \cmd{krbtgt}, on peut signer un ticket que le
+controleur acceptera, parce qu'il ne verifie que la signature.
+
+\begin{lstlisting}
+ticketer.py -nthash 97abbed5707a0d87013cf68c7f616999 \
+            -domain-sid S-1-5-21-2665691676-3121967543-3179278900 \
+            -domain pfa.local fantome
+\end{lstlisting}
+
+\rubrique{Le resultat mesure, qui contredit la litterature}
+Le ticket a ete forge au nom de \cmd{fantome}, un compte qui n'existe
+pas dans l'annuaire. Sur ce controleur, il a ete
+\textbf{refuse des la replication} :
+\begin{lstlisting}
+[-] Kerberos SessionError: KDC_ERR_TGT_REVOKED(TGT has been revoked)
+\end{lstlisting}
+La validation \textbf{PAC\_REQUESTOR}, introduite par le correctif
+KB5020805 de novembre 2022, exige que le compte demandeur existe
+reellement. Beaucoup de documentations affirment que seule la
+delegation est bloquee ; la mesure faite ici montre que
+\textbf{la replication l'est aussi}.
+
+\rubrique{Consequence pour la demonstration}
+Pour montrer le Golden Ticket sur un controleur a jour, il faut forger
+le ticket au nom d'un compte \textbf{reel}. La variante
+\cmd{fantome} conserve sa valeur : elle mesure l'efficacite du correctif
+de l'editeur.
+
+\rubrique{Contre-mesure}
+Reinitialiser \cmd{krbtgt} \textbf{deux fois}, a dix heures
+d'intervalle. Une seule fois ne suffit pas : le controleur accepte
+encore les tickets signes avec la cle precedente. C'est aussi pourquoi
+cette operation n'est pas automatisee dans le durcissement --- elle
+invalide toutes les sessions en cours.
+
+\outil{lookupsid.py}{Impacket}{Phase 6}
+
+\rubrique{Ce qu'il fait}
+Retrouve l'identifiant de securite du domaine par le protocole MS-LSAT.
+Cet identifiant est indispensable pour forger un ticket : il prefixe le
+SID de chaque groupe inscrit dans le PAC.
+
+\begin{lstlisting}
+lookupsid.py pfa.local/l.fontaine:Football1@10.10.10.10 0
+\end{lstlisting}
+
+\outil{addcomputer.py}{Impacket}{Phase 7, RBCD}
+
+\rubrique{Ce qu'il fait}
+Cree un compte machine dans le domaine. L'attribut
+\cmd{ms-DS-MachineAccountQuota}, fixe a \textbf{10} par defaut depuis
+Windows 2000, autorise tout utilisateur authentifie a le faire.
+
+\begin{lstlisting}
+addcomputer.py -computer-name 'EVIL$' -computer-pass 'Evil-Pass-2026!' \
+               -dc-ip 10.10.10.10 pfa.local/l.fontaine:Football1
+\end{lstlisting}
+
+\rubrique{Pourquoi un compte machine}
+La delegation contrainte fondee sur les ressources exige que le
+mandataire possede un SPN. Un compte utilisateur ordinaire n'en a pas ;
+un compte machine en recoit automatiquement. Creer \cmd{EVIL\$} est donc
+le moyen le plus simple d'obtenir une identite delegable.
+
+\rubrique{Contre-mesure}
+Passer \cmd{ms-DS-MachineAccountQuota} a \textbf{0} et deleguer la
+creation de machines a un groupe dedie. C'est un correctif a cout nul et
+a effet immediat.
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{Abus de droits et cartographie}
+
+\outil{bloodyAD}{PyPI, installe par pipx}{Phases 5, 6 et 7, neuf invocations}
+
+\rubrique{Ce qu'il fait}
+Lit et \textbf{ecrit} dans l'annuaire par LDAP. C'est l'outil des abus
+d'ACL : la ou \cmd{ldapsearch} ne fait que lire, \cmd{bloodyAD} modifie
+les appartenances, les mots de passe et les descripteurs de securite.
+
+\rubrique{Inventorier ce qu'on peut ecrire}
+\begin{lstlisting}
+bloodyAD --host 10.10.10.10 -d pfa.local -u l.fontaine -p Football1 \
+         get writable --detail
+\end{lstlisting}
+\textbf{Attention a l'interpretation} : cette commande rend 665 lignes,
+dont des dizaines d'attributs inscriptibles sur son \emph{propre} objet
+--- telephone, code postal, photo. Ce ne sont pas des vulnerabilites,
+mais les jeux de proprietes qu'Active Directory accorde a tout
+utilisateur sur sa fiche depuis Windows 2000. Savoir les ecarter est une
+competence d'analyse, pas d'outillage.
+
+\rubrique{S'ajouter a un groupe}
+\begin{lstlisting}
+bloodyAD --host 10.10.10.10 -d pfa.local -u l.fontaine -p Football1 \
+         add groupMember GG_Helpdesk l.fontaine
+\end{lstlisting}
+Le controle total sur un groupe \textbf{equivaut a l'appartenance} :
+rien n'empeche le titulaire du droit de s'y inscrire lui-meme.
+
+\rubrique{Ecrire la delegation RBCD}
+\begin{lstlisting}
+bloodyAD --host 10.10.10.10 -d pfa.local -u l.fontaine -p Football1 \
+         add rbcd 'WS02$' 'EVIL$'
+\end{lstlisting}
+Ecrit \cmd{msDS-AllowedToActOnBehalfOfOtherIdentity} sur le poste cible.
+
+\rubrique{Pourquoi bloodyAD et non rbcd.py}
+\cmd{rbcd.py} d'Impacket reclame l'algorithme MD4, retire d'OpenSSL 3.
+Sur une distribution recente il echoue a l'import, avec un message qui
+ne nomme pas la cause.
+
+\outil{bloodhound-ce-python}{PyPI, collecteur BloodHound CE}{Phase 8}
+
+\rubrique{Ce qu'il fait}
+Parcourt l'annuaire et exporte en JSON tous les objets et toutes les
+relations : appartenances, droits, sessions, delegations. L'interface
+BloodHound transforme ensuite ces donnees en graphe et calcule les
+chemins les plus courts vers les comptes a privileges.
+
+\begin{lstlisting}
+bloodhound-ce-python -u l.fontaine -p Football1 -d pfa.local \
+                     -ns 10.10.10.10 -c All --zip
+\end{lstlisting}
+
+\rubrique{Resultat}
+Sept fichiers JSON, 252 Ko, couvrant 32 utilisateurs, 63 groupes, quatre
+machines et cinq strategies de groupe. Collecte \textbf{en une seconde,
+avec un compte sans aucun privilege}.
+
+\rubrique{Ce qui s'automatise et ce qui ne s'automatise pas}
+La collecte s'automatise ; l'analyse non. Les captures de graphes se
+font a la main dans l'interface. Marquer les comptes compromis comme
+\emph{owned} est l'etape qui fait apparaitre les chemins
+\textbf{reellement empruntables} depuis ce qu'on controle deja, au lieu
+de tous les chemins theoriques du domaine.
+
+% ════════════════════════════════════════════════════════════════════
+\chapter{Synthese}
+
+\section{Ce que la chaine demontre}
+
+Seize outils, cinq minutes, et un domaine compromis depuis une machine
+qui n'en fait pas partie. Aucune vulnerabilite logicielle n'a ete
+exploitee. Chaque etape a utilise un protocole comme il a ete concu.
+
+La compromission ne vient pas d'un defaut de Windows : elle vient de
+\textbf{quatre decisions de configuration} qui, prises
+individuellement, paraissent anodines.
+
+\begin{longtable}{@{}p{0.42\textwidth} p{0.53\textwidth}@{}}
+\toprule
+\textbf{Decision de configuration} & \textbf{Ce qu'elle a permis} \\
+\midrule
+Pre-authentification desactivee sur trois comptes & l'entree dans le domaine, sans identifiant \\
+SPN sur des comptes utilisateurs a mot de passe faible & trois comptes de service compromis \\
+Delegation contrainte sur \cmd{svc\_web} & l'usurpation de l'administrateur, puis DCSync \\
+\cmd{MachineAccountQuota} a 10 & la creation d'\cmd{EVIL\$}, puis le mouvement lateral \\
+\bottomrule
+\end{longtable}
+
+\section{Tableau de detection}
+
+\begin{longtable}{@{}p{0.26\textwidth} p{0.16\textwidth} p{0.52\textwidth}@{}}
+\toprule
+\textbf{Outil} & \textbf{Evenement} & \textbf{Ce qu'il faut surveiller} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Outil} & \textbf{Evenement} & \textbf{Ce qu'il faut surveiller} \\
+\midrule
+\endhead
+\cmd{nmap}           & ---    & balayage de ports, visible de toute sonde reseau \\
+\cmd{kerbrute}       & 4768   & rafale de \cmd{KDC\_ERR\_C\_PRINCIPAL\_UNKNOWN} \\
+\cmd{GetNPUsers.py}  & 4768   & AS-REQ sans pre-authentification \\
+\cmd{GetUserSPNs.py} & 4769   & demandes multiples de tickets en RC4 (type 0x17) \\
+\cmd{hashcat}        & \textbf{aucun} & \textbf{invisible} : aucun contact avec le domaine \\
+\cmd{getST.py}       & 4769   & S4U2Self par un compte non prevu \\
+\cmd{secretsdump.py} & 4662   & \cmd{DS-Replication-Get-Changes-All} hors controleur \\
+\cmd{ticketer.py}    & \textbf{aucun} & \textbf{forge hors ligne} ; seul l'usage laisse trace \\
+\cmd{addcomputer.py} & 4741   & creation de compte machine par un utilisateur \\
+\cmd{bloodyAD}       & 4728, 5136 & ajout a un groupe, modification d'un descripteur \\
+\bottomrule
+\end{longtable}
+
+\medskip
+\noindent\textbf{Deux lignes meritent d'etre relues.} \cmd{hashcat} et
+\cmd{ticketer.py} ne generent \emph{aucun} evenement, parce qu'ils ne
+parlent a personne. Une defense fondee uniquement sur la surveillance
+des journaux ne les verra jamais. C'est l'argument en faveur d'un
+durcissement \textbf{preventif} : supprimer la condition plutot que
+guetter l'exploitation.
+
+\section{Ce qui vient ensuite}
+
+Chaque contre-mesure citee dans ce document est mise en oeuvre et
+mesuree dans le chapitre durcissement du rapport. La demarche y est
+symetrique de celle-ci : la meme campagne est rejouee a l'identique sur
+l'etat corrige, et la difference entre les deux resultats constitue la
+preuve que les correctifs fonctionnent.
+
+\end{document}
