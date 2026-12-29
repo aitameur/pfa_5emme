@@ -210,6 +210,50 @@ else
     log "qu'un correctif a prive l'attaque de ce dont elle avait besoin" OK
     log "pour seulement demarrer. C'est cette lecture-la qui doit figurer" OK
     log 'au tableau comparatif, et non « la commande a echoue ».' OK
+
+    # Les phases restees REUSSIE sont la premiere et la derniere ligne du
+    # tableau : sans un mot, le spectateur lit « le durcissement n'a marche
+    # que 6 fois sur 8 ». Il faut nommer la difference entre une reussite qui
+    # est une faille et une reussite qui est une fonction du domaine.
+    REUSSIES=()
+    for r in "${RESUME[@]}"; do
+        IFS='|' read -r num etat titre <<< "$r"
+        [ "$etat" = 'REUSSIE' ] && REUSSIES+=("$num")
+    done
+
+    if [ "${#REUSSIES[@]}" -gt 0 ]; then
+        # « la phase 1 », « les phases 1 et 8 », « les phases 1, 4 et 8 » : la
+        # ligne est lue a l'ecran en video, elle doit se lire en francais.
+        # Attention, « ${arr[*]} » ne joint qu'avec le PREMIER caractere d'IFS,
+        # donc « IFS=', ' » produirait « 1,4 » sans l'espace.
+        if [ "${#REUSSIES[@]}" -eq 1 ]; then
+            LISTE_REUSSIES="la phase ${REUSSIES[0]}"
+            VERBE="n'est"
+        else
+            DEBUT=''
+            for i in $(seq 0 $(( ${#REUSSIES[@]} - 2 ))); do
+                [ -n "$DEBUT" ] && DEBUT="$DEBUT, "
+                DEBUT="$DEBUT${REUSSIES[$i]}"
+            done
+            LISTE_REUSSIES="les phases $DEBUT et ${REUSSIES[-1]}"
+            VERBE='ne sont'
+        fi
+        log ''
+        log "Et $LISTE_REUSSIES, encore REUSSIE, $VERBE PAS" OK
+        log "un durcissement incomplet. Lire l'annuaire en etant authentifie est" OK
+        log "une FONCTION d'Active Directory : c'est ainsi que les applications du" OK
+        log 'domaine resolvent utilisateurs, groupes et services. Le supprimer' OK
+        log 'casserait le domaine. Ce qui a change est le CONTENU de cette' OK
+        log 'lecture, pas son succes :' OK
+        log '  - MachineAccountQuota passe de 10 a 0' OK
+        log '  - longueur minimale du mot de passe de 7 a 14' OK
+        log "  - le compte machine EVIL\$ cree par l'attaque a disparu" OK
+        log '  - les 7 SPN restent VISIBLES, mais le KDC refuse le ticket' OK
+        log ''
+        log "La distinction a retenir : le correctif n'a pas rendu l'attaque plus" OK
+        log "DIFFICILE, il lui a retire ce qu'elle CONSOMMAIT. Visibilite et" OK
+        log "exploitabilite ne sont pas la meme chose." OK
+    fi
 fi
 
 log ''
