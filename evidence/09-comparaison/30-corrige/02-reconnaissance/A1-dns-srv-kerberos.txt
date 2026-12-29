@@ -1,0 +1,9 @@
+# Preuve      : A1-dns-srv-kerberos
+# Date (UTC)  : 2026-12-29T00:38:04Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : dig +noall +answer @10.10.10.10 _kerberos._tcp.dc._msdcs.pfa.local SRV
+# --- debut de la sortie brute, non editee ---
+_kerberos._tcp.dc._msdcs.pfa.local. 600	IN SRV	0 100 88 dc01.pfa.local.
+# --- fin de la sortie brute ---
+# Code de retour : 0

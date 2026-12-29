@@ -1,0 +1,41 @@
+# Preuve      : 01-getnpusers
+# Date (UTC)  : 2026-12-29T00:38:35Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : GetNPUsers.py pfa.local/ -usersfile /home/ubuntu/evidence/05-asrep/noms-candidats.txt -dc-ip 10.10.10.10 -no-pass -format hashcat -outputfile /home/ubuntu/evidence/05-asrep/asrep.hash
+# --- debut de la sortie brute, non editee ---
+Impacket v0.13.1 - Copyright Fortra, LLC and its affiliated companies 
+
+[-] User Administrator doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] Kerberos SessionError: KDC_ERR_CLIENT_REVOKED(Clients credentials have been revoked)
+[-] User a.lambert doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User a.rousseau doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User b.masson doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User c.bernard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User c.noel doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User d.faure doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User e.blanc doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User f.girard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User g.renard doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User h.perrin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User i.lemaire doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User j.martin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User k.robin doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] Kerberos SessionError: KDC_ERR_CLIENT_REVOKED(Clients credentials have been revoked)
+[-] User l.fontaine doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User m.leroy doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User n.garnier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User o.chevalier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User p.lefevre doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User r.gauthier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User s.moreau doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User svc_backup doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User svc_share doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User svc_sql doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User svc_web doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User t.dubois doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User v.mercier doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User y.breton doesn't have UF_DONT_REQUIRE_PREAUTH set
+[-] User z.olivier doesn't have UF_DONT_REQUIRE_PREAUTH set
+# --- fin de la sortie brute ---
+# Code de retour : 0

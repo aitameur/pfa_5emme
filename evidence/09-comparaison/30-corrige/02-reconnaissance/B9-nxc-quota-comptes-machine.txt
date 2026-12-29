@@ -1,0 +1,17 @@
+# Preuve      : B9-nxc-quota-comptes-machine
+# Date (UTC)  : 2026-12-29T00:38:34Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : nxc ldap 10.10.10.10 -u j.martin -p Str0ng-Lab-P@ssw0rd-2026! -d pfa.local -M maq
+# --- debut de la sortie brute, non editee ---
+LDAP                     10.10.10.10     389    DC01             [*] Windows Server 2022 Build 20348 (name:DC01) (domain:pfa.local) (signing:None) (channel binding:No TLS cert) 
+LDAP                     10.10.10.10     389    DC01             [+] pfa.local\j.martin:Str0ng-Lab-P@ssw0rd-2026! 
+MAQ                      10.10.10.10     389    DC01             [*] Getting the MachineAccountQuota
+MAQ                      10.10.10.10     389    DC01             MachineAccountQuota: 0
+MAQ                      10.10.10.10     389    DC01             [*] Getting SeMachineAccountPrivilege
+MAQ                      10.10.10.10     389    DC01             [+] (GPO) "Default Domain Controllers Policy" [DN: OU=Domain Controllers,DC=pfa,DC=local] [Link order: 1]
+MAQ                      10.10.10.10     389    DC01                     - "Authenticated Users" (S-1-5-11)
+MAQ                      10.10.10.10     389    DC01             [*] Getting containers where computer accounts can be created
+MAQ                      10.10.10.10     389    DC01             No container grants CreateChild on computer objects
+# --- fin de la sortie brute ---
+# Code de retour : 0

@@ -1,0 +1,32 @@
+# Preuve      : B3-ldap-ordinateurs
+# Date (UTC)  : 2026-12-29T00:38:31Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : ldapsearch -x -LLL -H ldap://10.10.10.10 -D j.martin@pfa.local -w Str0ng-Lab-P@ssw0rd-2026! -b DC=pfa,DC=local (objectCategory=computer) sAMAccountName operatingSystem dNSHostName userAccountControl
+# --- debut de la sortie brute, non editee ---
+dn: CN=DC01,OU=Domain Controllers,DC=pfa,DC=local
+userAccountControl: 532480
+sAMAccountName: DC01$
+operatingSystem: Windows Server 2022 Datacenter
+dNSHostName: DC01.pfa.local
+
+dn: CN=WS02,OU=Postes,OU=PFA,DC=pfa,DC=local
+userAccountControl: 4096
+sAMAccountName: WS02$
+operatingSystem: Windows Server 2022 Datacenter
+dNSHostName: WS02.pfa.local
+
+dn: CN=WS01,OU=Postes,OU=PFA,DC=pfa,DC=local
+userAccountControl: 4096
+sAMAccountName: WS01$
+operatingSystem: Windows Server 2022 Datacenter
+dNSHostName: WS01.pfa.local
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+
+# --- fin de la sortie brute ---
+# Code de retour : 0

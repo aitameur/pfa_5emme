@@ -1,0 +1,28 @@
+# Preuve      : A7-kerbrute-enumeration
+# Date (UTC)  : 2026-12-29T00:38:31Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : kerbrute userenum --dc 10.10.10.10 -d pfa.local /tmp/pfa-noms-probables.txt
+# --- debut de la sortie brute, non editee ---
+
+    __             __               __     
+   / /_____  _____/ /_  _______  __/ /____ 
+  / //_/ _ \/ ___/ __ \/ ___/ / / / __/ _ \
+ / ,< /  __/ /  / /_/ / /  / /_/ / /_/  __/
+/_/|_|\___/_/  /_.___/_/   \__,_/\__/\___/                                        
+
+Version: v1.0.3 (9dad6e1) - 12/29/26 - Ronnie Flathers @ropnop
+
+2026/12/29 00:38:31 >  Using KDC(s):[0m
+2026/12/29 00:38:31 >  	10.10.10.10:88
+[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 administrator@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 j.martin@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 c.bernard@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 svc_sql@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 t.dubois@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 svc_web@pfa.local[0m
+[32m2026/12/29 00:38:31 >  [+] VALID USERNAME:	 svc_backup@pfa.local[0m
+2026/12/29 00:38:31 >  Done! Tested 10 usernames (7 valid) in 0.004 seconds[0m
+# --- fin de la sortie brute ---
+# Code de retour : 0

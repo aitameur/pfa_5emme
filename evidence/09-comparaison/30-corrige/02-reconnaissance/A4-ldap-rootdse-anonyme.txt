@@ -1,0 +1,23 @@
+# Preuve      : A4-ldap-rootdse-anonyme
+# Date (UTC)  : 2026-12-29T00:38:30Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : ldapsearch -x -LLL -H ldap://10.10.10.10 -s base -b  namingContexts defaultNamingContext dnsHostName domainFunctionality forestFunctionality supportedSASLMechanisms
+# --- debut de la sortie brute, non editee ---
+dn:
+supportedSASLMechanisms: GSSAPI
+supportedSASLMechanisms: GSS-SPNEGO
+supportedSASLMechanisms: EXTERNAL
+supportedSASLMechanisms: DIGEST-MD5
+forestFunctionality: 7
+domainFunctionality: 7
+dnsHostName: DC01.pfa.local
+defaultNamingContext: DC=pfa,DC=local
+namingContexts: DC=pfa,DC=local
+namingContexts: CN=Configuration,DC=pfa,DC=local
+namingContexts: CN=Schema,CN=Configuration,DC=pfa,DC=local
+namingContexts: DC=DomainDnsZones,DC=pfa,DC=local
+namingContexts: DC=ForestDnsZones,DC=pfa,DC=local
+
+# --- fin de la sortie brute ---
+# Code de retour : 0

@@ -1,0 +1,6 @@
+Chapitre     : 02-reconnaissance
+Etat du lab  : 30-corrige
+Ouvert le    : 2026-12-29T00:38:04Z (UTC)
+Attaquant    : ip-10-10-10-100 / 10.10.10.100
+Compte       : j.martin@pfa.local
+Cibles       : 10.10.10.10 10.10.10.20 10.10.10.21

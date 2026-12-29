@@ -1,0 +1,13 @@
+# Preuve      : A6-smb-session-nulle
+# Date (UTC)  : 2026-12-29T00:38:30Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : smbclient -L //10.10.10.10 -N
+# --- debut de la sortie brute, non editee ---
+Anonymous login successful
+
+	Sharename       Type      Comment
+	---------       ----      -------
+SMB1 disabled -- no workgroup available
+# --- fin de la sortie brute ---
+# Code de retour : 0

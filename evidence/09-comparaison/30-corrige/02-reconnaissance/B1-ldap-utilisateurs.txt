@@ -1,0 +1,194 @@
+# Preuve      : B1-ldap-utilisateurs
+# Date (UTC)  : 2026-12-29T00:38:31Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : ldapsearch -x -LLL -H ldap://10.10.10.10 -D j.martin@pfa.local -w Str0ng-Lab-P@ssw0rd-2026! -b DC=pfa,DC=local (&(objectCategory=person)(objectClass=user)) sAMAccountName displayName title department userAccountControl
+# --- debut de la sortie brute, non editee ---
+dn: CN=Administrator,CN=Users,DC=pfa,DC=local
+userAccountControl: 1049088
+sAMAccountName: Administrator
+
+dn: CN=Guest,CN=Users,DC=pfa,DC=local
+userAccountControl: 66082
+sAMAccountName: Guest
+
+dn: CN=krbtgt,CN=Users,DC=pfa,DC=local
+userAccountControl: 514
+sAMAccountName: krbtgt
+
+dn: CN=Pierre Lefevre,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directeur general
+department: Direction
+userAccountControl: 512
+sAMAccountName: p.lefevre
+
+dn: CN=Sophie Moreau,OU=Direction,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directrice administrative
+department: Direction
+userAccountControl: 512
+sAMAccountName: s.moreau
+
+dn: CN=Claire Bernard,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Administratrice systeme
+department: IT
+userAccountControl: 1049088
+sAMAccountName: c.bernard
+
+dn: CN=Thomas Dubois,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Administrateur reseau
+department: IT
+userAccountControl: 1049088
+sAMAccountName: t.dubois
+
+dn: CN=Julien Martin,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Technicien support
+department: IT
+userAccountControl: 512
+sAMAccountName: j.martin
+
+dn: CN=Amelie Rousseau,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Technicienne support
+department: IT
+userAccountControl: 512
+sAMAccountName: a.rousseau
+
+dn: CN=Nicolas Garnier,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Ingenieur bases de donnees
+department: IT
+userAccountControl: 512
+sAMAccountName: n.garnier
+
+dn: CN=Lucas Fontaine,OU=IT,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Alternant infrastructure
+department: IT
+userAccountControl: 512
+sAMAccountName: l.fontaine
+
+dn: CN=Marie Leroy,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Responsable comptable
+department: Finance
+userAccountControl: 512
+sAMAccountName: m.leroy
+
+dn: CN=Francois Girard,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Comptable
+department: Finance
+userAccountControl: 512
+sAMAccountName: f.girard
+
+dn: CN=Emma Blanc,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Comptable
+department: Finance
+userAccountControl: 512
+sAMAccountName: e.blanc
+
+dn: CN=Hugo Perrin,OU=Finance,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Controleur de gestion
+department: Finance
+userAccountControl: 512
+sAMAccountName: h.perrin
+
+dn: CN=Valerie Mercier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directrice des RH
+department: RH
+userAccountControl: 512
+sAMAccountName: v.mercier
+
+dn: CN=Olivier Chevalier,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Charge de recrutement
+department: RH
+userAccountControl: 66048
+sAMAccountName: o.chevalier
+
+dn: CN=Ines Lemaire,OU=RH,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Gestionnaire de paie
+department: RH
+userAccountControl: 512
+sAMAccountName: i.lemaire
+
+dn: CN=David Faure,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Directeur commercial
+department: Commercial
+userAccountControl: 512
+sAMAccountName: d.faure
+
+dn: CN=Karim Robin,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial grands comptes
+department: Commercial
+userAccountControl: 512
+sAMAccountName: k.robin
+
+dn: CN=Chloe Noel,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commerciale
+department: Commercial
+userAccountControl: 512
+sAMAccountName: c.noel
+
+dn: CN=Benjamin Masson,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+userAccountControl: 512
+sAMAccountName: b.masson
+
+dn: CN=Yasmine Breton,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Assistante commerciale
+department: Commercial
+userAccountControl: 512
+sAMAccountName: y.breton
+
+dn: CN=Romain Gauthier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+userAccountControl: 512
+sAMAccountName: r.gauthier
+
+dn: CN=Anais Lambert,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commerciale
+department: Commercial
+userAccountControl: 512
+sAMAccountName: a.lambert
+
+dn: CN=Gabriel Renard,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Commercial
+department: Commercial
+userAccountControl: 512
+sAMAccountName: g.renard
+
+dn: CN=Zoe Olivier,OU=Commercial,OU=Utilisateurs,OU=PFA,DC=pfa,DC=local
+title: Assistante commerciale
+department: Commercial
+userAccountControl: 512
+sAMAccountName: z.olivier
+
+dn: CN=Service SQL,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service SQL Server
+department: IT
+userAccountControl: 1049088
+sAMAccountName: svc_sql
+
+dn: CN=Service Web,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service IIS
+department: IT
+userAccountControl: 1049088
+sAMAccountName: svc_web
+
+dn: CN=Service Backup,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service sauvegarde
+department: IT
+userAccountControl: 1049088
+sAMAccountName: svc_backup
+
+dn: CN=Service Share,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+title: Compte de service partage
+department: IT
+userAccountControl: 1049088
+sAMAccountName: svc_share
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+
+# --- fin de la sortie brute ---
+# Code de retour : 0

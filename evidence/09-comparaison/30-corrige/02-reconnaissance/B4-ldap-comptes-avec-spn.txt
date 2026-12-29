@@ -1,0 +1,42 @@
+# Preuve      : B4-ldap-comptes-avec-spn
+# Date (UTC)  : 2026-12-29T00:38:31Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : ldapsearch -x -LLL -H ldap://10.10.10.10 -D j.martin@pfa.local -w Str0ng-Lab-P@ssw0rd-2026! -b DC=pfa,DC=local (&(objectCategory=person)(objectClass=user)(servicePrincipalName=*)) sAMAccountName servicePrincipalName msDS-SupportedEncryptionTypes
+# --- debut de la sortie brute, non editee ---
+dn: CN=krbtgt,CN=Users,DC=pfa,DC=local
+sAMAccountName: krbtgt
+servicePrincipalName: kadmin/changepw
+msDS-SupportedEncryptionTypes: 24
+
+dn: CN=Service SQL,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_sql
+servicePrincipalName: MSSQLSvc/dc01.pfa.local
+servicePrincipalName: MSSQLSvc/dc01.pfa.local:1433
+msDS-SupportedEncryptionTypes: 24
+
+dn: CN=Service Web,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_web
+servicePrincipalName: HTTP/intranet
+servicePrincipalName: HTTP/intranet.pfa.local
+msDS-SupportedEncryptionTypes: 24
+
+dn: CN=Service Backup,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_backup
+servicePrincipalName: CIFS/backup.pfa.local
+msDS-SupportedEncryptionTypes: 24
+
+dn: CN=Service Share,OU=ComptesService,OU=PFA,DC=pfa,DC=local
+sAMAccountName: svc_share
+servicePrincipalName: HOST/files.pfa.local
+servicePrincipalName: CIFS/files.pfa.local
+msDS-SupportedEncryptionTypes: 24
+
+# refldap://ForestDnsZones.pfa.local/DC=ForestDnsZones,DC=pfa,DC=local
+
+# refldap://DomainDnsZones.pfa.local/DC=DomainDnsZones,DC=pfa,DC=local
+
+# refldap://pfa.local/CN=Configuration,DC=pfa,DC=local
+
+# --- fin de la sortie brute ---
+# Code de retour : 0

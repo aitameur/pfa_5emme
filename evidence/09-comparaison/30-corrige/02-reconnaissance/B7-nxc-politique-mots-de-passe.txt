@@ -1,0 +1,28 @@
+# Preuve      : B7-nxc-politique-mots-de-passe
+# Date (UTC)  : 2026-12-29T00:38:31Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : nxc smb 10.10.10.10 -u j.martin -p Str0ng-Lab-P@ssw0rd-2026! -d pfa.local --pass-pol
+# --- debut de la sortie brute, non editee ---
+SMB                      10.10.10.10     445    DC01             [*] Windows Server 2022 Build 20348 x64 (name:DC01) (domain:pfa.local) (signing:True) (SMBv1:False) (Null Auth:True) (DC:True)
+SMB                      10.10.10.10     445    DC01             [+] pfa.local\j.martin:Str0ng-Lab-P@ssw0rd-2026! 
+SMB                      10.10.10.10     445    DC01             [+] Dumping password info for domain: PFA
+SMB                      10.10.10.10     445    DC01             Minimum password length: 14
+SMB                      10.10.10.10     445    DC01             Password history length: 24
+SMB                      10.10.10.10     445    DC01             Maximum password age: 
+SMB                      10.10.10.10     445    DC01             
+SMB                      10.10.10.10     445    DC01             Password Complexity Flags: 000001
+SMB                      10.10.10.10     445    DC01                Domain Refuse Password Change: 0
+SMB                      10.10.10.10     445    DC01                Domain Password Store Cleartext: 0
+SMB                      10.10.10.10     445    DC01                Domain Password Lockout Admins: 0
+SMB                      10.10.10.10     445    DC01                Domain Password No Clear Change: 0
+SMB                      10.10.10.10     445    DC01                Domain Password No Anon Change: 0
+SMB                      10.10.10.10     445    DC01                Domain Password Complex: 1
+SMB                      10.10.10.10     445    DC01             
+SMB                      10.10.10.10     445    DC01             Minimum password age: 1 day 4 minutes 
+SMB                      10.10.10.10     445    DC01             Reset Account Lockout Counter: 15 minutes 
+SMB                      10.10.10.10     445    DC01             Locked Account Duration: 15 minutes 
+SMB                      10.10.10.10     445    DC01             Account Lockout Threshold: 5
+SMB                      10.10.10.10     445    DC01             Forced Log off Time: Not Set
+# --- fin de la sortie brute ---
+# Code de retour : 0

@@ -1,0 +1,10 @@
+# Preuve      : A5-ldap-enumeration-anonyme
+# Date (UTC)  : 2026-12-29T00:38:30Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : ldapsearch -x -LLL -H ldap://10.10.10.10 -b DC=pfa,DC=local (objectClass=user) sAMAccountName
+# --- debut de la sortie brute, non editee ---
+Operations error (1)
+Additional information: 000004DC: LdapErr: DSID-0C090E00, comment: In order to perform this operation a successful bind must be completed on the connection., data 0, v4f7c
+# --- fin de la sortie brute ---
+# Code de retour : 1

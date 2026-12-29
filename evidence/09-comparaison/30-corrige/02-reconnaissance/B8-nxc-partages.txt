@@ -1,0 +1,35 @@
+# Preuve      : B8-nxc-partages
+# Date (UTC)  : 2026-12-29T00:38:32Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : nxc smb 10.10.10.10 10.10.10.20 10.10.10.21 -u j.martin -p Str0ng-Lab-P@ssw0rd-2026! -d pfa.local --shares
+# --- debut de la sortie brute, non editee ---
+SMB                      10.10.10.21     445    WS02             [*] Windows Server 2022 Build 20348 x64 (name:WS02) (domain:pfa.local) (signing:False) (SMBv1:False)
+SMB                      10.10.10.10     445    DC01             [*] Windows Server 2022 Build 20348 x64 (name:DC01) (domain:pfa.local) (signing:True) (SMBv1:False) (Null Auth:True) (DC:True)
+SMB                      10.10.10.20     445    WS01             [*] Windows Server 2022 Build 20348 x64 (name:WS01) (domain:pfa.local) (signing:False) (SMBv1:False)
+SMB                      10.10.10.21     445    WS02             [+] pfa.local\j.martin:Str0ng-Lab-P@ssw0rd-2026! 
+SMB                      10.10.10.10     445    DC01             [+] pfa.local\j.martin:Str0ng-Lab-P@ssw0rd-2026! 
+SMB                      10.10.10.21     445    WS02             [*] Enumerated shares
+SMB                      10.10.10.21     445    WS02             Share           Permissions     Type       Remark
+SMB                      10.10.10.21     445    WS02             -----           -----------     ----       ------
+SMB                      10.10.10.21     445    WS02             ADMIN$                          DISKTREE   Remote Admin
+SMB                      10.10.10.21     445    WS02             C$                              DISKTREE   Default share
+SMB                      10.10.10.21     445    WS02             IPC$            READ            IPC        Remote IPC
+SMB                      10.10.10.20     445    WS01             [+] pfa.local\j.martin:Str0ng-Lab-P@ssw0rd-2026! 
+SMB                      10.10.10.20     445    WS01             [*] Enumerated shares
+SMB                      10.10.10.20     445    WS01             Share           Permissions     Type       Remark
+SMB                      10.10.10.20     445    WS01             -----           -----------     ----       ------
+SMB                      10.10.10.20     445    WS01             ADMIN$                          DISKTREE   Remote Admin
+SMB                      10.10.10.20     445    WS01             C$                              DISKTREE   Default share
+SMB                      10.10.10.20     445    WS01             IPC$            READ            IPC        Remote IPC
+SMB                      10.10.10.10     445    DC01             [*] Enumerated shares
+SMB                      10.10.10.10     445    DC01             Share           Permissions     Type       Remark
+SMB                      10.10.10.10     445    DC01             -----           -----------     ----       ------
+SMB                      10.10.10.10     445    DC01             ADMIN$                          DISKTREE   Remote Admin
+SMB                      10.10.10.10     445    DC01             C$                              DISKTREE   Default share
+SMB                      10.10.10.10     445    DC01             IPC$            READ            IPC        Remote IPC
+SMB                      10.10.10.10     445    DC01             NETLOGON        READ            DISKTREE   Logon server share 
+SMB                      10.10.10.10     445    DC01             SYSVOL          READ            DISKTREE   Logon server share 
+Running nxc against 3 targets ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+# --- fin de la sortie brute ---
+# Code de retour : 0

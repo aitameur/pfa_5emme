@@ -1,0 +1,28 @@
+# Preuve      : 01-collecte
+# Date (UTC)  : 2026-12-29T00:38:37Z
+# Etat du lab : 30-corrige
+# Machine     : ip-10-10-10-100 / 10.10.10.100
+# Commande    : bloodhound-ce-python -u j.martin -p Str0ng-Lab-P@ssw0rd-2026! -d pfa.local -ns 10.10.10.10 -c All --zip
+# --- debut de la sortie brute, non editee ---
+INFO: BloodHound.py for BloodHound Community Edition
+INFO: Found AD domain: pfa.local
+INFO: Getting TGT for user
+INFO: Connecting to LDAP server: dc01.pfa.local
+INFO: Found 1 domains
+INFO: Found 1 domains in the forest
+INFO: Found 3 computers
+INFO: Connecting to LDAP server: dc01.pfa.local
+INFO: Found 33 users
+INFO: Found 63 groups
+INFO: Found 5 gpos
+INFO: Found 12 ous
+INFO: Found 19 containers
+INFO: Found 0 trusts
+INFO: Starting computer enumeration with 10 workers
+INFO: Querying computer: WS01.pfa.local
+INFO: Querying computer: WS02.pfa.local
+INFO: Querying computer: DC01.pfa.local
+INFO: Done in 00M 01S
+INFO: Compressing output into 20261229003838_bloodhound.zip
+# --- fin de la sortie brute ---
+# Code de retour : 0
