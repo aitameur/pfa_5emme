@@ -80,16 +80,48 @@ trace '01-getnpusers' \
         -format hashcat \
         -outputfile "$HASHES"
 
+# « grep -c » imprime 0 ET sort en code 1 quand rien ne correspond : un
+# « || echo 0 » rendrait la chaine "0\n0", que « -eq » refuse. On prend la
+# sortie telle quelle et on comble le vide avec l'expansion ${x:-0}.
 NB_HASH=0
-[ -s "$HASHES" ] && NB_HASH=$(grep -c '^\$krb5asrep\$' "$HASHES" 2>/dev/null || echo 0)
+if [ -s "$HASHES" ]; then
+    NB_HASH=$(grep -c '^\$krb5asrep\$' "$HASHES" 2>/dev/null)
+    NB_HASH=${NB_HASH:-0}
+fi
 
 log ''
 log "Reponses chiffrees obtenues : $NB_HASH" VULN
 
 if [ "$NB_HASH" -eq 0 ]; then
+    # On OBSERVE ce qu'Impacket a reellement ecrit, on ne l'affirme pas.
+    # Le KDC renvoie bien KDC_ERR_PREAUTH_REQUIRED sur le fil, mais ce code
+    # N'APPARAIT PAS dans la sortie : GetNPUsers.py le reconnait et le reecrit
+    # en "User <nom> doesn't have UF_DONT_REQUIRE_PREAUTH set". Les codes qu'il
+    # ne traite pas specialement, eux, passent bruts -- d'ou les
+    # "Kerberos SessionError: KDC_ERR_CLIENT_REVOKED(...)" du meme fichier. Ce
+    # contraste, dans une seule et meme trace, est la preuve de la traduction.
+    # Citer le code theorique a la place de la ligne produite reste une faute
+    # de preuve devant un jury : ce qui se cite est ce que la trace contient.
+    SORTIE_AS="$DOSSIER_PREUVES/01-getnpusers.txt"
+    NB_PREAUTH=$(grep -c "doesn't have UF_DONT_REQUIRE_PREAUTH set" "$SORTIE_AS" 2>/dev/null)
+    NB_PREAUTH=${NB_PREAUTH:-0}
+    NB_REVOQUE=$(grep -c 'KDC_ERR_CLIENT_REVOKED' "$SORTIE_AS" 2>/dev/null)
+    NB_REVOQUE=${NB_REVOQUE:-0}
+
     log ''
-    log 'AUCUNE reponse AS-REP. Chaque compte est refuse avec' OK
-    log 'KDC_ERR_PREAUTH_REQUIRED.' OK
+    log 'AUCUNE reponse AS-REP chiffree.' OK
+    if [ "$NB_PREAUTH" -gt 0 ]; then
+        log "$NB_PREAUTH compte(s) ecarte(s) : \"doesn't have UF_DONT_REQUIRE_PREAUTH set\"." OK
+        log "Le drapeau 0x400000 est retire : le KDC exige a nouveau la" OK
+        log "pre-authentification, et Impacket reecrit son refus sous ce libelle." OK
+    fi
+    if [ "$NB_REVOQUE" -gt 0 ]; then
+        log "$NB_REVOQUE compte(s) verrouille(s) : KDC_ERR_CLIENT_REVOKED." WARN
+    fi
+    if [ "$NB_PREAUTH" -eq 0 ] && [ "$NB_REVOQUE" -eq 0 ]; then
+        log 'Cause non identifiee dans la sortie brute. A lire a la main :' WARN
+        log "  $SORTIE_AS" WARN
+    fi
     log ''
     if [ "$ETAT_LAB" = '20-vulnerable' ]; then
         log "Sur 20-vulnerable c'est anormal : verifie que le scenario 2.2" WARN

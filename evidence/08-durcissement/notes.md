@@ -52,7 +52,7 @@ permissions que Windows pose lui-meme a la creation du compte, depuis le
 
 Elles existaient donc aussi dans l'etat vulnerable. Lecture correcte :
 **14 → 8, dont 8 defauts Windows constants ⇒ six chemins d'attaque supprimes,
-zero restant.** Preuve : `11-apres-acl-detail.png`.
+zero restant.** Preuve : `09-apres-acl-detail.png`.
 
 Le detecteur n'a volontairement pas ete modifie pour les ecarter : `avant.csv`
 etait deja mesure, et changer la regle de mesure entre les deux fichiers aurait
@@ -65,3 +65,36 @@ chiffrement change — de sorte que l'echec de l'attaque rejouee prouve le
 durcissement et rien d'autre. Le controle a neanmoins raison sur le fond : le
 condensat TGS de ce compte a ete exfiltre pendant la campagne. Non casse n'est
 pas non compromis ; en production il serait change.
+
+## Deux ecarts entre les journaux et `apres.csv`, expliques
+
+Verifies le 2026-12-29 ; aucun des deux n'est un correctif manquant.
+
+**J1 observe 2 regles, `fix-07-journalisation-*.log` en ecrit 3.** Le correctif
+pose l'audit sur les trois droits etendus de replication
+(`DS-Replication-Get-Changes`, `-All`, `-In-Filtered-Set`, lignes 44-47 du
+journal). Le verificateur, lui, ne compte que les deux premiers : son tableau
+`$guidsRepl` ne contient que deux GUID
+(`Test-Durcissement.ps1` l. 155-158). Le controle exigeant `>= 1 regle`, il est
+conforme dans les deux lectures. L'ecart est une difference de perimetre de
+mesure, pas une regle absente.
+
+**`fix-02-asrep-*.log` annonce que chaque compte est refuse « avec
+`KDC_ERR_PREAUTH_REQUIRED` ».** Le mecanisme est exact, la citation ne l'est
+pas : ce code ne figure nulle part dans la sortie de l'attaque. Le KDC le
+renvoie bien sur le fil, mais `GetNPUsers.py` le reconnait et le reecrit en
+`User <nom> doesn't have UF_DONT_REQUIRE_PREAUTH set`. La preuve de cette
+traduction tient dans le fichier lui-meme : les codes qu'Impacket ne traite pas
+specialement y passent bruts, d'ou les deux
+`Kerberos SessionError: KDC_ERR_CLIENT_REVOKED(...)`. Dans
+`evidence/09-comparaison/30-corrige/05-asrep/01-getnpusers.txt`, le libelle
+traduit apparait **29 fois** et la chaine `KDC_ERR_PREAUTH_REQUIRED` **0 fois**.
+
+Le journal est conserve tel quel : une transcription brute ne se reecrit pas,
+sinon elle cesse d'etre une preuve. En revanche les deux scripts qui produisaient
+cette formulation ont ete corriges pour *observer* leur sortie au lieu de
+l'affirmer (`03-attaques/02-asrep-roasting.sh`,
+`04-durcissement/02-asrep-roasting.ps1`). Le resultat de l'attaque est inchange —
+zero condensat `$krb5asrep$` — seule la justification l'est, et c'est elle qui
+est citee dans le rapport (chapitre 7, encadre « Un detail de lecture qui compte
+devant un jury »).

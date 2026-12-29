@@ -25,7 +25,7 @@ desaccord entre les deux. 30 fichiers conserves.
 | N | Etat | Phase | Ce que la preuve montre |
 |---|---|---|---|
 | 1 | REUSSIE | Reconnaissance | l'enumeration authentifiee reste possible : c'est une fonction de l'annuaire, pas une faille |
-| 2 | ROMPUE | AS-REP Roasting | 0 reponse, `KDC_ERR_PREAUTH_REQUIRED` sur chaque compte |
+| 2 | ROMPUE | AS-REP Roasting | 0 reponse chiffree ; 29 comptes ecartes par Impacket (`doesn't have UF_DONT_REQUIRE_PREAUTH set`) et 2 verrouilles (`KDC_ERR_CLIENT_REVOKED`) |
 | 3 | ROMPUE | Kerberoasting | `KDC_ERR_ETYPE_NOSUPP` : 7 SPN listes, compte authentifie, mais le KDC refuse d'emettre en RC4 |
 | 4 | ROMPUE | Delegation contrainte | prerequis `SVC_WEB_USER` / `SVC_WEB_PASS` absent du butin |
 | 5 | ROMPUE | Chaine d'ACL vers DCSync | prerequis `PIVOT_USER` / `PIVOT_PASS` absent |

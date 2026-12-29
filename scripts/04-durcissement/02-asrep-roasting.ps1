@@ -96,8 +96,11 @@ if ($restants.Count -eq 0) {
 # ---------------------------------------------------------------------------
 Write-LabLog ''
 Write-LabLog 'Resultat attendu de l''attaque rejouee :' -Level FIX
-Write-LabLog '  GetNPUsers.py ne rend AUCUN condensat. Chaque compte est refuse'
-Write-LabLog '  avec KDC_ERR_PREAUTH_REQUIRED. Il n''y a plus rien a casser :'
+Write-LabLog '  GetNPUsers.py ne rend AUCUN condensat. Il ecarte chaque compte'
+Write-LabLog '  lui-meme : "doesn''t have UF_DONT_REQUIRE_PREAUTH set". La sortie'
+Write-LabLog '  ne contient donc PAS la chaine KDC_ERR_PREAUTH_REQUIRED, bien que'
+Write-LabLog '  ce soit le code renvoye sur le fil : Impacket le reecrit. C''est'
+Write-LabLog '  cette ligne-la qui se cite. Il n''y a plus rien a casser :'
 Write-LabLog '  ce n''est pas un cassage qui echoue, c''est une attaque qui'
 Write-LabLog '  n''a plus de matiere premiere.'
 

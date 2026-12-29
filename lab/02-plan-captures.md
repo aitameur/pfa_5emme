@@ -189,7 +189,7 @@ C'est le chapitre qui répond à la problématique. Il ne contient **que des pai
 |---|---|---|---|
 | ☐ 9.1 ★★ | BloodHound *Shortest paths to Domain Admins* | la chaîne complète | **aucun résultat** |
 | ☐ 9.2 ★ | hashcat sur les comptes à SPN | 3 cassés sur 4 | 0 cassé |
-| ☐ 9.3 | `GetNPUsers.py` | hashs obtenus | `KDC_ERR_PREAUTH_REQUIRED` |
+| ☐ 9.3 | `GetNPUsers.py` | hashs obtenus | `doesn't have UF_DONT_REQUIRE_PREAUTH set` (libellé réécrit par Impacket ; le code `KDC_ERR_PREAUTH_REQUIRED` n'apparaît pas dans la sortie) |
 | ☐ 9.4 | `nxc -M gpp_password` | mot de passe déchiffré | rien à lire |
 | ☐ 9.5 ★ | `secretsdump` des secrets LSA | mot de passe DA en clair | plus de compte privilégié stocké |
 
