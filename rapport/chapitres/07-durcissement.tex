@@ -301,10 +301,10 @@ ne repose sur un événement exceptionnel.
 \end{infobox}
 
 Encore faut-il que les événements soient collectés. Le septième correctif
-active onze sous-catégories d'audit avancé, pose une liste d'audit sur les
-trois droits de réplication de l'objet domaine -- de sorte que toute
-réplication génère désormais un 4662 nommant l'appelant, son adresse et le
-droit exercé -- et porte le journal de sécurité de 128~Mo à 1024~Mo. Sur un
+active dix sous-catégories d'audit avancé, pose une liste d'audit sur les
+droits de réplication de l'objet domaine -- de sorte que toute réplication
+génère désormais un 4662 nommant l'appelant, son adresse et le droit exercé
+-- et porte le journal de sécurité de 128~Mo à 1024~Mo. Sur un
 journal de 128~Mo, une campagne comme celle du chapitre précédent se recouvre
 elle-même en quelques heures : la trace existe, puis disparaît avant d'être lue.
 
@@ -478,8 +478,12 @@ comme un résultat.
 \section{Comparaison avant/après : la campagne rejouée}
 
 La campagne des huit phases a été relancée sur l'état \texttt{30-corrige}, le
-29 décembre 2026, avec \textbf{les mêmes scripts, les mêmes commandes et le
-même ordre} que sur l'état vulnérable. Durée totale : 41 secondes.
+\textbf{29 décembre 2026 à 00:38 UTC}, avec \textbf{les mêmes scripts, les
+mêmes commandes et le même ordre} que sur l'état vulnérable. Durée totale :
+\textbf{35 secondes}, contre environ cinq minutes sur \texttt{20-vulnerable}.
+Cet écart n'est pas un détail de performance : il mesure le travail que
+l'attaque n'a plus à faire, faute de matière. Les sorties brutes sont
+conservées dans \texttt{evidence/09-comparaison/30-corrige/}.
 
 \begin{longtable}{@{}>{\bfseries\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{6.8cm}@{}}
 \caption{Les huit phases de la campagne, rejouées à l'identique sur les deux
@@ -493,8 +497,8 @@ même ordre} que sur l'état vulnérable. Durée totale : 41 secondes.
 \midrule
 \endhead
 1. Reconnaissance & RÉUSSIE & \textbf{RÉUSSIE} -- l'énumération authentifiée reste possible : c'est une fonction de l'annuaire, pas une faille \\
-2. AS-REP Roasting & 3 réponses chiffrées, 2 cassées & \textbf{ROMPUE} -- 0 réponse, chaque compte refusé par \texttt{KDC\_ERR\_PREAUTH\_REQUIRED} \\
-3. Kerberoasting & 4 tickets, 3 cassés & \textbf{0 ticket obtenu} -- classée \texttt{ECHEC(1)} par l'orchestrateur, résultat à instruire (voir ci-après) \\
+2. AS-REP Roasting & 3 réponses chiffrées, 2 cassées & \textbf{ROMPUE} -- 0 réponse chiffrée ; les 29 comptes interrogés sont refusés, la pré-authentification étant redevenue obligatoire \\
+3. Kerberoasting & 4 tickets, 3 cassés & \textbf{ROMPUE} -- 0 ticket : 7 SPN listés, mais \texttt{KDC\_ERR\_ETYPE\_NOSUPP} sur les quatre comptes de service \\
 4. Abus de délégation & Compromission totale & \textbf{ROMPUE} -- prérequis \texttt{SVC\_WEB\_USER} / \texttt{SVC\_WEB\_PASS} absent du butin \\
 5. Chaîne d'ACL jusqu'à DCSync & Compromission totale & \textbf{ROMPUE} -- prérequis \texttt{PIVOT\_USER} / \texttt{PIVOT\_PASS} absent \\
 6. Ticket forgé & Persistance établie & \textbf{ROMPUE} -- prérequis \texttt{KRBTGT\_NT} absent \\
@@ -505,8 +509,8 @@ même ordre} que sur l'état vulnérable. Durée totale : 41 secondes.
 
 \subsection{\texorpdfstring{« ROMPUE » n'est pas « la commande a échoué »}{ROMPUE n'est pas la commande a echoue}}
 
-Cinq phases sur huit sont \texttt{ROMPUE}. C'est le résultat central du
-chapitre, et la façon de le lire n'est pas optionnelle.
+\textbf{Six phases sur huit} sont \texttt{ROMPUE}. C'est le résultat central
+du chapitre, et la façon de le lire n'est pas optionnelle.
 
 \begin{successbox}[Ce que l'état ROMPUE signifie exactement]
 Le correctif n'a pas rendu l'attaque \emph{difficile}. Il l'a rendue
@@ -534,10 +538,17 @@ est donc réelle, pas narrative.
         s'arrête.
 \end{itemize}
 
-Une seule pré-authentification rétablie et un seul mot de passe de service
-porté à 32 caractères suffisent ainsi à priver \textbf{cinq phases sur huit}
-de leur matière première. C'est l'argument économique du durcissement : les
-correctifs ne se composent pas additivement, ils se composent en cascade.
+Deux correctifs -- la pré-authentification rétablie et le retrait de RC4 sur
+les comptes de service -- suffisent ainsi à priver \textbf{quatre phases
+supplémentaires} de leur matière première. C'est l'argument économique du
+durcissement : les correctifs ne se composent pas additivement, ils se
+composent en cascade.
+
+La preuve matérielle de cette cascade tient dans le contenu même du dossier de
+preuves. \textbf{Les phases 4 à 7 n'ont laissé qu'un seul fichier chacune},
+leur \texttt{00-contexte.txt} : elles se sont arrêtées \emph{avant la première
+commande}. Il n'y a pas de sortie d'outil à analyser, parce qu'aucun outil n'a
+été lancé.
 
 \begin{infobox}[Pourquoi les phases 1 et 8 restent RÉUSSIES, et pourquoi c'est normal]
 L'énumération d'un annuaire par un compte authentifié, et la collecte
@@ -549,39 +560,107 @@ administrateurs du domaine ont disparu du graphe. Un durcissement qui ferait
 échouer la phase 1 serait suspect, pas rassurant.
 \end{infobox}
 
-\subsection{Phase 3 : zéro ticket, et un résultat à instruire}
+\subsection{Phase 3 : le ticket qui n'est plus délivré}
 
-La phase de Kerberoasting n'a obtenu \textbf{aucun ticket} sur l'état corrigé.
-L'orchestrateur l'a classée \texttt{ECHEC(1)} et non \texttt{ROMPUE} : ce
-n'est pas la même chose, et la distinction doit être maintenue.
+Le Kerberoasting est la seule attaque de la campagne qu'un correctif ne peut
+pas rendre impossible : tout utilisateur authentifié a le droit de demander un
+ticket de service, c'est le fondement de Kerberos. L'attente était donc que
+les tickets soient toujours délivrés, mais en AES, et que le cassage échoue.
+Ce n'est pas ce qui s'est produit, et le résultat est plus net que prévu.
 
-\begin{alertbox}[Ce qui est établi, et ce qui ne l'est pas]
-\textbf{Établi.} Zéro ticket de service a été obtenu. Les cinq comptes
-porteurs d'un SPN existent toujours : le contrôle \texttt{K1} rapporte
-« \texttt{0 sur 5} » comptes acceptant RC4, ce qui signifie bien cinq comptes
-à SPN subsistants, tous passés en AES. La surface n'a donc pas disparu.
+\begin{lstlisting}[style=trace]
+ServicePrincipalName          Name        PasswordLastSet
+----------------------------  ----------  --------------------------
+MSSQLSvc/dc01.pfa.local       svc_sql     2026-12-29 00:06:16.667396
+MSSQLSvc/dc01.pfa.local:1433  svc_sql     2026-12-29 00:06:16.667396
+HTTP/intranet                 svc_web     2026-12-29 00:06:16.750844
+HTTP/intranet.pfa.local       svc_web     2026-12-29 00:06:16.750844
+CIFS/backup.pfa.local         svc_backup  2026-12-29 00:06:16.826501
+HOST/files.pfa.local          svc_share   2026-12-29 00:06:46.126037
+CIFS/files.pfa.local          svc_share   2026-12-29 00:06:46.126037
 
-\textbf{Non établi.} La raison exacte pour laquelle aucun ticket n'est revenu.
-L'hypothèse la plus directe est que l'outil demande un ticket RC4 que le
-contrôleur refuse désormais d'émettre, faute de type de chiffrement supporté
--- mais tant que cette lecture n'est pas confirmée sur la sortie brute
-conservée, elle reste une hypothèse. Le code de sortie \texttt{1} signifie
-précisément cela dans la convention adoptée : cause non identifiée, se
-reporter à la trace.
+[-] Principal: pfa.local\svc_sql - Kerberos SessionError:
+      KDC_ERR_ETYPE_NOSUPP(KDC has no support for encryption type)
+[-] Principal: pfa.local\svc_web - ... KDC_ERR_ETYPE_NOSUPP
+[-] Principal: pfa.local\svc_backup - ... KDC_ERR_ETYPE_NOSUPP
+[-] Principal: pfa.local\svc_share - ... KDC_ERR_ETYPE_NOSUPP
+\end{lstlisting}
+
+Il faut lire ces deux blocs ensemble, parce qu'ils disent des choses
+opposées. \textbf{L'énumération réussit entièrement} : le compte
+\texttt{j.martin} s'authentifie, les sept noms principaux de service sont
+listés, avec leurs comptes et la date de leur dernier changement de mot de
+passe. Rien n'a été caché à l'attaquant. \textbf{Puis la demande de ticket
+échoue sur les quatre comptes}, et toujours pour la même raison :
+\texttt{KDC\_ERR\_ETYPE\_NOSUPP}.
+
+L'outil demande un ticket chiffré en RC4 -- c'est ce qui produit un condensat
+\texttt{\$krb5tgs\$23\$} cassable hors ligne. Les comptes de service ne
+supportent plus que AES. Le contrôleur ne peut donc pas satisfaire la demande
+et refuse d'émettre. Ce qui a été retiré n'est ni le compte, ni le SPN, ni le
+droit de demander : c'est \textbf{le chiffrement dont l'attaque dépend}.
+
+\begin{alertbox}[Le premier rejeu avait prononcé ECHEC, à tort]
+Lors du rejeu initial, l'orchestrateur a classé cette phase
+\texttt{ECHEC(1)}, avec le message « vérifie que l'utilisateur s'authentifie
+et que des SPN existent ». \textbf{Les deux affirmations étaient fausses} :
+\texttt{j.martin} s'authentifiait parfaitement et les sept SPN étaient listés.
+Le script ne lisait tout simplement pas sa propre sortie brute, où le motif
+\texttt{KDC\_ERR\_ETYPE\_NOSUPP} figurait pourtant quatre fois.
+
+Le défaut a été corrigé en remplaçant l'accusation par un \textbf{diagnostic
+en trois branches}, décidées sur ce qui est observé : refus de chiffrement et
+plus aucun SPN sont des attaques \emph{rompues} (code 2), et seule une cause
+réellement non identifiée reste un \emph{échec} renvoyant à la trace
+(code 1). Un outil d'audit n'a pas le droit d'écrire une cause qu'il n'a pas
+mesurée : il doit soit la lire, soit l'avouer.
 \end{alertbox}
 
-C'est la leçon méthodologique du chapitre précédent, appliquée à nous-mêmes :
-\textbf{un échec d'outil n'est pas une preuve d'absence de vulnérabilité}.
-Porter « attaque bloquée » dans la colonne \emph{après} sur la foi d'un code
-de retour non diagnostiqué reviendrait à faire, en faveur du durcissement,
-exactement l'erreur que le chapitre~6 reproche à un audit mené trop vite.
-La phase doit être rejouée et sa sortie brute lue avant toute affirmation.
+C'est la leçon méthodologique du chapitre précédent, retournée contre nous :
+\textbf{un échec d'outil n'est pas une preuve}, ni dans un sens ni dans
+l'autre. Porté tel quel au tableau comparatif, ce \texttt{ECHEC(1)} aurait
+sous-évalué un correctif qui fonctionnait ; porté comme « attaque bloquée »
+sans lecture de la trace, il aurait affirmé sans mesurer. Les deux fautes sont
+la même.
+
+\subsection{Ce que le durcissement laisse voir, et qui le prouve à distance}
+
+La reconnaissance reste possible : c'est elle, désormais, qui constate le
+durcissement. Sans aucun privilège, depuis la machine d'attaque, trois
+relevés suffisent.
+
+\begin{lstlisting}[style=trace]
+SMB  10.10.10.10  445  DC01  Minimum password length: 14
+SMB  10.10.10.10  445  DC01  Password history length: 24
+SMB  10.10.10.10  445  DC01  Account Lockout Threshold: 5
+MAQ  10.10.10.10  389  DC01  MachineAccountQuota: 0
+MAQ  10.10.10.10  389  DC01  No container grants CreateChild on computer objects
+\end{lstlisting}
+
+Le quota de comptes machine à zéro est visible depuis le poste de
+l'attaquante, et il lui dit que l'amorce de l'attaque RBCD est fermée avant
+même qu'elle l'essaie. Quant au seuil de verrouillage, il n'est pas resté
+théorique : la trace AS-REP porte deux
+\texttt{KDC\_ERR\_CLIENT\_REVOKED(Clients credentials have been revoked)} --
+un compte s'est verrouillé pendant l'énumération. Le seuil, passé d'\emph{aucun}
+à cinq, a agi au cours même de la campagne rejouée.
+
+\begin{infobox}[Un détail de lecture qui compte devant un jury]
+Dans la sortie d'AS-REP Roasting, Impacket n'écrit pas
+\texttt{KDC\_ERR\_PREAUTH\_REQUIRED} mais, pour chacun des 29 comptes
+interrogés, \texttt{User <nom> doesn't have UF\_DONT\_REQUIRE\_PREAUTH set}.
+C'est la traduction que l'outil fait du refus du contrôleur, et non un
+message différent du KDC. \textbf{Citer le code d'erreur théorique à la place
+de la ligne réellement produite serait une erreur de preuve} : ce qui se cite
+est ce que la trace contient. Le résultat, lui, est sans ambiguïté -- zéro
+condensat \texttt{\$krb5asrep\$} dans le fichier de sortie.
+\end{infobox}
 
 \begin{infobox}[Une convention de code de sortie qui n'est pas cosmétique]
 Les trois états du récapitulatif -- \texttt{REUSSIE}, \texttt{ROMPUE},
 \texttt{ECHEC(n)} -- reposent sur le code de sortie de chaque phase. Une
-attaque bloquée doit rendre \texttt{2}, jamais \texttt{0}. Cinq phases
-rendaient \texttt{0} dans leur branche « attaque bloquée », ce que
+attaque bloquée doit rendre \texttt{2}, jamais \texttt{0}. Cinq des scripts
+de phase rendaient \texttt{0} dans leur branche « attaque bloquée », ce que
 l'orchestrateur traduisait par \texttt{REUSSIE} : le tableau comparatif aurait
 alors affiché le durcissement comme inefficace \textbf{précisément là où il
 fonctionnait}. Onze emplacements ont été corrigés avant le rejeu. Un tableau
