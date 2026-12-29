@@ -12,8 +12,9 @@ correction de deux defauts du verificateur (commits `ea44b81` et `2e560c6`).
 |---|---|---|---|---|
 | `avant.csv` | `Test-Durcissement.ps1 -CsvPath C:\lab\logs\avant.csv` — 20 controles, `0 sur 20` conformes | 20-vulnerable + campagne 2026-12-22 | DC01 | 2026-12-28 23:52 |
 | `apres.csv` | `Test-Durcissement.ps1 -CsvPath C:\lab\logs\apres.csv` — 20 controles, `18 sur 20` conformes | 30-corrige | DC01 | 2026-12-29 00:17 |
-| `01-campagne-rejouee.png` | `MODE_DEMO=1 ./campagne-complete.sh` — bilan des 8 phases, cascade ROMPUE | 30-corrige | KALI01 | *a produire* |
-| `02-ami-30-corrige.png` | console EC2, AMI `pfa-dc01-30-corrige` enregistree | 30-corrige | hote | *a produire* |
+| `01-campagne-rejouee.png` | `MODE_DEMO=1 MODE_VIDEO=1 PAUSE_DEMO=0 ETAT_LAB=30-corrige ./campagne-complete.sh` — recapitulatif des 8 phases : **6 ROMPUE**, duree 35 s | 30-corrige | KALI01 | 2026-12-29 00:39 |
+| `02-instances-ec2-30-corrige.png` | console EC2, les quatre instances en fonctionnement apres durcissement | 30-corrige | hote | 2026-12-29 00:44 |
+| `30-corrige/` | les 30 fichiers de preuve du rejeu, tries (voir `30-corrige/notes.md`) | 30-corrige | KALI01 | 2026-12-29 00:38 |
 
 ## Resultat
 
@@ -45,3 +46,18 @@ exception. Les deux non conformes sont lus en detail dans
 `../08-durcissement/notes.md` : huit permissions que Windows pose lui-meme sur
 tout objet utilisateur, et le compte temoin dont le mot de passe est conserve
 par conception.
+
+
+## Caviardage applique
+
+`02-instances-ec2-30-corrige.png` porte deux masques noirs, et deux seulement :
+
+- l'**identifiant de compte AWS**, en haut a droite ;
+- les **deux adresses electroniques personnelles** dans la barre de favoris du
+  navigateur.
+
+Tout le reste demeure lisible, conformement a la politique du projet : nom
+d'utilisateur AWS Academy, identifiants d'instance, adresses IP privees du
+segment `10.10.10.0/24`, IP publique de KALI01. Sur-caviarder detruirait la
+valeur probante de la capture : un jury doit pouvoir rapprocher les
+identifiants d'instance de ceux cites dans le rapport.
