@@ -76,8 +76,66 @@ log ''
 log "Tickets obtenus : $NB_HASH" VULN
 
 if [ "$NB_HASH" -eq 0 ]; then
-    log 'Aucun ticket de service obtenu.' WARN
-    log "Verifie que $UTILISATEUR s'authentifie et que des SPN existent." WARN
+    # On DIAGNOSTIQUE, on n'affirme pas. Zero ticket a trois causes qui n'ont
+    # pas du tout le meme sens, et l'ancien message -- « verifie que
+    # l'utilisateur s'authentifie et que des SPN existent » -- etait FAUX sur
+    # les deux points dans le cas le plus frequent apres durcissement : le
+    # compte s'authentifie tres bien et les SPN sont tous listes.
+    SORTIE_TGS="$DOSSIER_PREUVES/02-getuserspns-tickets.txt"
+    LISTE_SPN="$DOSSIER_PREUVES/01-getuserspns-liste.txt"
+
+    # grep -c ecrit toujours un nombre ; il rend 1 quand il ne trouve rien,
+    # donc un « || echo 0 » ajouterait un SECOND zero et la comparaison
+    # arithmetique echouerait sur « 0\n0 ». On neutralise par defaut de
+    # variable, pas par alternative de commande.
+    NB_REFUS=$(grep -c 'KDC_ERR_ETYPE_NOSUPP' "$SORTIE_TGS" 2>/dev/null)
+    NB_REFUS=${NB_REFUS:-0}
+    NB_SPN=$(grep -cE '^[A-Za-z][A-Za-z0-9]*/' "$LISTE_SPN" 2>/dev/null)
+    NB_SPN=${NB_SPN:-0}
+
+    log ''
+
+    # Cas 1 : le KDC refuse d'emettre faute du type de chiffrement demande.
+    if [ "$NB_REFUS" -gt 0 ]; then
+        log "AUCUN ticket : le KDC refuse d'emettre pour $NB_REFUS compte(s)," OK
+        log 'avec KDC_ERR_ETYPE_NOSUPP.' OK
+        log ''
+        log "L'enumeration a pourtant reussi : $NB_SPN SPN listes et le compte" OK
+        log "$UTILISATEUR authentifie. Ce qui manque est le CHIFFREMENT." OK
+        log 'GetUserSPNs demande un ticket RC4 ; les comptes de service ne' OK
+        log 'supportent plus que AES, et le controleur refuse donc d emettre.' OK
+        if [ "$ETAT_LAB" = '20-vulnerable' ]; then
+            log "Sur 20-vulnerable c'est anormal : verifie que le scenario 2.1" WARN
+            log 'a bien ete applique sur DC01.' WARN
+            exit 1
+        fi
+        log ''
+        log "Sur $ETAT_LAB, C'EST LE RESULTAT ATTENDU." OK
+        log "L'attaque ne devient pas plus difficile : elle n'obtient plus la" OK
+        log 'matiere a casser. Le correctif a retire le chiffrement dont elle' OK
+        log 'depend -- ni le compte, ni le SPN, qui restent visibles.' OK
+        ce_que_ca_prouve 'RC4 retire : le KDC refuse le ticket, il n y a rien a casser.'
+        exit 2
+    fi
+
+    # Cas 2 : plus aucun SPN porte par un compte utilisateur.
+    if [ "$NB_SPN" -eq 0 ]; then
+        log 'AUCUN compte utilisateur ne porte de SPN dans le domaine.' OK
+        log "Sans SPN, il n'y a pas de ticket de service a demander." OK
+        if [ "$ETAT_LAB" = '20-vulnerable' ]; then
+            log "Sur 20-vulnerable c'est anormal : le scenario 2.1 cree cinq" WARN
+            log 'comptes de service porteurs de SPN.' WARN
+            exit 1
+        fi
+        ce_que_ca_prouve 'Plus aucun SPN sur un compte utilisateur : plus de surface.'
+        exit 2
+    fi
+
+    # Cas 3 : cause non identifiee. On ne la devine pas, on renvoie a la
+    # sortie brute, qui est conservee entiere.
+    log 'Aucun ticket obtenu, et la cause n est PAS identifiee.' WARN
+    log "$NB_SPN SPN listes, aucun refus de chiffrement dans la sortie." WARN
+    log "Lis la sortie brute : $(basename "$SORTIE_TGS")" WARN
     exit 1
 fi
 
