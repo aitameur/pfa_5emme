@@ -138,3 +138,13 @@ Ces deux fichiers portent au passage une preuve utile au rapport : le
 `msDS-SupportedEncryptionTypes` de `krbtgt` y passe de **0** (`20-vulnerable`) a
 **24** (`30-corrige`). C'est le durcissement du compte krbtgt constate **depuis
 le poste de l'attaquant**, par simple lecture LDAP, sans aucun acces au DC.
+
+## Captures conservees mais plus illustrees dans le rapport
+
+`11-verificateur-defaut-bool.png` reste ici au titre de la tracabilite, mais
+n'apparait plus dans le rapport : les passages racontant les defauts de notre
+propre outillage (erreur de conversion `[bool]` du verificateur, `ECHEC`
+prononce a tort par l'orchestrateur, convention de code de sortie) ont ete
+retires du chapitre 7 le 2026-12-29. Ces anecdotes de mise au point ne sont
+pas l'objet du sujet, qui porte sur l'annuaire et non sur nos scripts. Les
+corrections elles-memes sont conservees dans le code et dans l'historique git.

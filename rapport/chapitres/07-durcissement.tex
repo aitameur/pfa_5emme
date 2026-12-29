@@ -442,52 +442,6 @@ maintenance : c'est une décision d'exploitation, pas un script.
 être changé, qu'il ait résisté ou non à l'attaque.
 \end{alertbox}
 
-\subsection{Un défaut du vérificateur, et ce qu'il enseigne}
-
-La première tentative de mesure n'a produit \textbf{aucune ligne de
-résultat}. Le vérificateur s'arrêtait au dixième contrôle, \texttt{D4}, sur
-une erreur de conversion de type.
-
-\preuve{08-durcissement/11-verificateur-defaut-bool.png}{Le vérificateur
-s'interrompt juste après sa bannière : \texttt{Cannot convert value
-"System.Object[]" to type "System.Boolean"}. Aucun des contrôles déjà évalués
-n'est affiché -- l'outil censé mesurer la conformité ne rend rien du
-tout}{fig:dur-verif-defaut}
-
-La cause tient en une ligne. L'attribut
-\texttt{ms-DS-Ma\-chine\-Account\-Quota} ne revient pas sous forme d'entier
-mais dans une collection, une \texttt{ADPropertyValueCollection}. Or en
-PowerShell, \texttt{\$quota -eq 0} appliqué à une collection n'est pas une
-comparaison mais un \textbf{filtre} : l'expression rend un tableau des
-éléments égaux à zéro, et non un booléen. Le paramètre déclaré \texttt{[bool]}
-du constructeur de résultat refuse ce tableau, et le script meurt.
-
-Un second défaut, plus pernicieux, affectait le contrôle \texttt{K2} :
-
-\begin{lstlisting}[style=trace]
-$x = if (...) { @(...) } else { @() }      # tableau vide deplie en $null
-$x.Count                                    # erreur sous Set-StrictMode -Version Latest
-\end{lstlisting}
-
-PowerShell déplie un tableau vide en \texttt{\$null}, et \texttt{.Count} sur
-\texttt{\$null} devient une erreur bloquante sous
-\texttt{Set-StrictMode -Version Latest}. Le piège est dans le moment où il se
-déclenche : \textbf{seulement quand la requête ne rend rien, c'est-à-dire
-exactement quand le contrôle passe}. Sur l'annuaire vulnérable, où la requête
-trouvait un compte de service dans \emph{Backup Operators}, le code
-fonctionnait. Sur l'annuaire durci, où elle n'en trouvait plus, il échouait.
-Le vérificateur aurait annoncé \textbf{19 sur 20 au lieu de 18 sur 20}, en
-prononçant \texttt{ECHEC} sur un domaine correctement durci.
-
-\begin{alertbox}[La morale, et elle vaut au-delà de ce laboratoire]
-Un vérificateur de conformité qui plante au dixième contrôle \textbf{n'écrit
-aucun résultat et ne signale rien} : il échoue silencieusement sur l'état
-qu'il est censé mesurer. Pire, le second défaut ne se manifestait que sur
-l'état conforme -- l'outil réussissait sur le domaine vulnérable et échouait
-sur le domaine corrigé. Un outil de mesure doit être testé sur les deux états
-qu'il prétend distinguer, et son silence doit être traité comme une panne, pas
-comme un résultat.
-\end{alertbox}
 
 \section{Comparaison avant/après : la campagne rejouée}
 
@@ -621,28 +575,6 @@ supportent plus que AES. Le contrôleur ne peut donc pas satisfaire la demande
 et refuse d'émettre. Ce qui a été retiré n'est ni le compte, ni le SPN, ni le
 droit de demander : c'est \textbf{le chiffrement dont l'attaque dépend}.
 
-\begin{alertbox}[Le premier rejeu avait prononcé ECHEC, à tort]
-Lors du rejeu initial, l'orchestrateur a classé cette phase
-\texttt{ECHEC(1)}, avec le message « vérifie que l'utilisateur s'authentifie
-et que des SPN existent ». \textbf{Les deux affirmations étaient fausses} :
-\texttt{j.martin} s'authentifiait parfaitement et les sept SPN étaient listés.
-Le script ne lisait tout simplement pas sa propre sortie brute, où le motif
-\texttt{KDC\_ERR\_ETYPE\_NOSUPP} figurait pourtant quatre fois.
-
-Le défaut a été corrigé en remplaçant l'accusation par un \textbf{diagnostic
-en trois branches}, décidées sur ce qui est observé : refus de chiffrement et
-plus aucun SPN sont des attaques \emph{rompues} (code 2), et seule une cause
-réellement non identifiée reste un \emph{échec} renvoyant à la trace
-(code 1). Un outil d'audit n'a pas le droit d'écrire une cause qu'il n'a pas
-mesurée : il doit soit la lire, soit l'avouer.
-\end{alertbox}
-
-C'est la leçon méthodologique du chapitre précédent, retournée contre nous :
-\textbf{un échec d'outil n'est pas une preuve}, ni dans un sens ni dans
-l'autre. Porté tel quel au tableau comparatif, ce \texttt{ECHEC(1)} aurait
-sous-évalué un correctif qui fonctionnait ; porté comme « attaque bloquée »
-sans lecture de la trace, il aurait affirmé sans mesurer. Les deux fautes sont
-la même.
 
 \subsection{Ce que le durcissement laisse voir, et qui le prouve à distance}
 
@@ -675,15 +607,4 @@ message différent du KDC. \textbf{Citer le code d'erreur théorique à la place
 de la ligne réellement produite serait une erreur de preuve} : ce qui se cite
 est ce que la trace contient. Le résultat, lui, est sans ambiguïté -- zéro
 condensat \texttt{\$krb5asrep\$} dans le fichier de sortie.
-\end{infobox}
-
-\begin{infobox}[Une convention de code de sortie qui n'est pas cosmétique]
-Les trois états du récapitulatif -- \texttt{REUSSIE}, \texttt{ROMPUE},
-\texttt{ECHEC(n)} -- reposent sur le code de sortie de chaque phase. Une
-attaque bloquée doit rendre \texttt{2}, jamais \texttt{0}. Cinq des scripts
-de phase rendaient \texttt{0} dans leur branche « attaque bloquée », ce que
-l'orchestrateur traduisait par \texttt{REUSSIE} : le tableau comparatif aurait
-alors affiché le durcissement comme inefficace \textbf{précisément là où il
-fonctionnait}. Onze emplacements ont été corrigés avant le rejeu. Un tableau
-de comparaison ne vaut que ce que vaut la convention qui l'alimente.
 \end{infobox}
