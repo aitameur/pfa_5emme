@@ -249,14 +249,24 @@
   skip=6pt
 }
 
-% Les captures débordent volontairement dans les marges. Une sortie de
-% terminal de 110 colonnes limitée au bloc de texte (16,5 cm) tombe sous les
-% 6 pt : illisible sur papier. À 1,18\textwidth, soit 19,5 cm, elle repasse
-% au-dessus de 8 pt. Le \makebox de largeur nulle apparente permet ce
-% débordement sans déclencher d'avertissement de boîte trop large.
+% Largeur par défaut : 1,0\linewidth, c'est-à-dire la pleine largeur du bloc
+% de texte. Elle valait 1,18 tant que les captures étaient des plein écran
+% 1603x927 dont le fond d'écran Windows occupait les deux tiers : le texte
+% utile ne représentait alors que ~60 % de la largeur du fichier, il fallait
+% donc déborder à 19,5 cm pour le ramener au-dessus de 8 pt, et une figure
+% consommait une page entière.
 %
-% Le plafond de hauteur ne joue que pour les captures d'interface graphique
-% en 16:9, qui occuperaient sinon les deux tiers d'une page.
+% Les captures sont désormais recadrées sur la seule fenêtre utile (console
+% PowerShell, dsa.msc, gpmc.msc). À fichier plus étroit et contenu identique,
+% le texte gagne environ 38 % de largeur utile à l'impression : 16,5 cm de
+% bloc de texte suffisent à le tenir au-dessus de 8 pt, sans déborder dans
+% les marges. Le \makebox de largeur nulle apparente est conservé pour que
+% \preuvel puisse encore imposer une largeur supérieure à 1 sans déclencher
+% d'avertissement de boîte trop large.
+%
+% Le plafond de hauteur, abaissé de 0,52 à 0,42\textheight, est ce qui garantit
+% que deux figures tiennent dans une page : il ne joue que pour les captures
+% d'interface graphique en 16:9, les seules assez hautes pour l'atteindre.
 \newcommand{\preuvel}[4]{%
   \begin{figure}[!htbp]
     \centering
@@ -264,13 +274,13 @@
     \setlength{\fboxrule}{0.5pt}%
     \makebox[\linewidth][c]{%
       \fcolorbox{codeframe}{white}{%
-        \includegraphics[width=#4\linewidth, height=0.52\textheight, keepaspectratio]{#1}}}
+        \includegraphics[width=#4\linewidth, height=0.42\textheight, keepaspectratio]{#1}}}
     \caption{#2}
     \label{#3}
   \end{figure}%
 }
 
-\newcommand{\preuve}[3]{\preuvel{#1}{#2}{#3}{1.18}}
+\newcommand{\preuve}[3]{\preuvel{#1}{#2}{#3}{1.0}}
 
 % ════════════════════════════════════════════════════════════════════
 \begin{document}
