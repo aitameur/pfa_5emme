@@ -3,9 +3,18 @@
 # Usage (sur le PC de l'etudiant, Docker Desktop demarre) :
 #   cd tools/bloodhound
 #   docker compose up -d
-#   Attendre ~1 min, puis ouvrir http://localhost:8080
-#   Identifiants : admin / Pfa-Lab-BH-2026!  (changement force au 1er login)
-#   Importer evidence/03-bloodhound/40-bloodhound.zip (glisser-deposer)
+#   Attendre ~1 min, puis ouvrir http://localhost:8888
+#   Identifiants : admin / Pfa-Lab-BH-2026!
+#   Pas de changement force : un bhe_default_admin_password pose explicitement
+#   n'expire pas (verifie le 2026-12-29, expires_at = 2027-03-22).
+#
+#   UN SEUL ZIP A LA FOIS. Les deux collectes portent le meme domaine et les
+#   memes objectid : importer 40-bloodhound-30-corrige.zip par-dessus la
+#   premiere METTRAIT A JOUR les noeuds sans supprimer les aretes absentes du
+#   nouveau fichier. Les ACL dangereuses de 20-vulnerable survivraient, et le
+#   graphe « apres durcissement » montrerait des chemins qui n'existent plus --
+#   une preuve fausse, exactement a l'endroit ou le rapport conclut. Entre les
+#   deux analyses : docker compose down -v, puis up -d.
 #
 # Arret :        docker compose down
 # Remise a zero : docker compose down -v   (efface aussi les donnees importees)
@@ -54,7 +63,14 @@ services:
       bhe_default_admin_first_name: Admin
       bhe_default_admin_last_name: Lab
     ports:
-      - "127.0.0.1:8080:8080"
+      # 8888 et non 8080 : sur ce PC, Hyper-V reserve la plage 7981-8580 en
+      # bloc (netsh interface ipv4 show excludedportrange protocol=tcp). Docker
+      # echoue alors sur « bind: An attempt was made to access a socket in a way
+      # forbidden by its access permissions » -- qui se lit comme un conflit
+      # d'application alors que PERSONNE n'ecoute sur le port. Les plages
+      # bougent a chaque redemarrage de Windows ; si 8888 tombe dedans un jour,
+      # relire la sortie de netsh et choisir un port hors plages.
+      - "127.0.0.1:8888:8080"
     depends_on:
       app-db:
         condition: service_healthy
