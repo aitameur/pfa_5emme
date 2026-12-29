@@ -1,0 +1,78 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000654
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:54] INFO Journal : C:\lab\logs\fix-07-journalisation-20261229-000654.log
+[00:06:54] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:54] FIX  Correctif 4.7 : journalisation et detection
+[00:06:54] INFO --- Strategie d'audit avancee ---
+[00:06:54] FIX  Acces au service d'annuaire : active (evenements 4662)
+[00:06:54] INFO     couvre : DCSync, lecture de msDS-KeyCredentialLink, acces aux objets sensibles
+[00:06:54] FIX  Modifications du service d'annuaire : active (evenements 5136, 5137, 5141)
+[00:06:54] INFO     couvre : ecriture de SPN, de msDS-AllowedToActOnBehalfOfOtherIdentity, d'une ACL
+[00:06:54] FIX  Operations de ticket de service Kerberos : active (evenements 4769)
+[00:06:54] INFO     couvre : Kerberoasting -- la rafale de demandes en RC4 est la signature
+[00:06:54] FIX  Service d'authentification Kerberos : active (evenements 4768, 4771)
+[00:06:54] INFO     couvre : AS-REP Roasting -- un 4768 sans 4771 prealable est anormal
+[00:06:54] FIX  Gestion des groupes de securite : active (evenements 4728, 4729, 4732, 4733, 4756)
+[00:06:54] INFO     couvre : saut 1 et saut 3 de la chaine d'ACL
+[00:06:54] FIX  Gestion des comptes d'utilisateur : active (evenements 4720, 4722, 4724, 4738)
+[00:06:54] INFO     couvre : saut 2 -- reinitialisation forcee de mot de passe
+[00:06:54] FIX  Gestion des comptes d'ordinateur : active (evenements 4741, 4742)
+[00:06:54] INFO     couvre : creation du compte machine qui amorce l'attaque RBCD
+[00:06:54] FIX  Validation des informations d'identification : active (evenements 4776)
+[00:06:54] INFO     couvre : attaques par essais successifs sur NTLM
+[00:06:54] FIX  Fermeture de session : active (evenements 4634)
+[00:06:54] INFO     couvre : correlation des sessions
+[00:06:54] FIX  Ouverture de session : active (evenements 4624, 4625)
+[00:06:55] INFO     couvre : mouvement lateral, type d'ouverture 3 depuis un poste inhabituel
+[00:06:55] INFO --- Liste d'audit sur l'objet domaine ---
+[00:06:55] FIX  DS-Replication-Get-Changes : audit ajoute
+[00:06:55] FIX  DS-Replication-Get-Changes-All : audit ajoute
+[00:06:55] FIX  DS-Replication-Get-Changes-In-Filtered-Set : audit ajoute
+[00:06:55] FIX  Liste d'audit ecrite sur l'objet domaine (3 regle(s))
+[00:06:55] INFO   -> toute replication genere desormais un evenement 4662
+[00:06:55] INFO   -> nommant l'appelant, son adresse et le droit exerce
+[00:06:55] INFO --- Journal de securite ---
+[00:06:55] INFO Taille avant :   maxSize: 134217728
+
+
+[00:06:55] FIX  Taille apres :   maxSize: 1073741824
+[00:06:55] INFO
+[00:06:55] INFO --- Verification de la strategie appliquee ---
+[00:06:55] INFO 18 sous-categorie(s) avec audit des reussites.
+[00:06:55] INFO
+[00:06:55] FIX  Evenements a surveiller en priorite :
+[00:06:55] INFO   4662 + GUID 1131f6ad  -> DCSync. Hors controleur de domaine,
+[00:06:55] INFO                            c'est une compromission, pas une alerte.
+[00:06:55] INFO   4769 en rafale, RC4   -> Kerberoasting en cours.
+[00:06:55] INFO   4768 sans 4771        -> AS-REP Roasting.
+[00:06:55] INFO   5136 sur nTSecurityDescriptor d'un groupe privilegie -> abus de WriteDacl.
+[00:06:55] INFO   4741 par un compte non administrateur -> amorce d'une attaque RBCD.
+[00:06:55] INFO   4728 sur un groupe privilegie -> saut d'une chaine d'ACL.
+[00:06:55] INFO
+[00:06:55] WARN A faire a la main, hors script :
+[00:06:55] INFO   Reinitialiser krbtgt DEUX FOIS, en espaÃ§ant les deux operations
+[00:06:55] INFO   de la duree de vie maximale d'un ticket (10 h par defaut).
+[00:06:55] INFO   Une seule reinitialisation ne suffit pas : le controleur accepte
+[00:06:55] INFO   encore les tickets signes avec la cle precedente.
+[00:06:55] INFO   Cette operation invalide toutes les sessions en cours : elle ne
+[00:06:55] INFO   doit jamais partir d'un script non supervise.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000655
+**********************

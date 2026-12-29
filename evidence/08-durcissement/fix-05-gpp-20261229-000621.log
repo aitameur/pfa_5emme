@@ -1,0 +1,54 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000621
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:21] INFO Journal : C:\lab\logs\fix-05-gpp-20261229-000621.log
+[00:06:21] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:21] FIX  Correctif 4.5 : cpassword et secrets dans SYSVOL
+[00:06:21] INFO --- GPO porteuse du cpassword ---
+[00:06:22] FIX  GPO supprimee : PFA - Compte administrateur local (heritage)
+[00:06:22] INFO   son dossier SYSVOL, donc Groups.xml, part avec elle
+[00:06:22] INFO --- Script de logon ---
+[00:06:22] FIX  mappage_lecteurs.bat supprime de SYSVOL\scripts
+[00:06:22] INFO --- Balayage de SYSVOL ---
+[00:06:22] FIX  SYSVOL : aucun secret detecte.
+[00:06:22] INFO --- Compte cite dans le script de logon ---
+[00:06:22] INFO svc_share etait nomme en clair dans mappage_lecteurs.bat.
+[00:06:22] INFO Tout compte du domaine a pu lire ce fichier : le secret est compromis.
+[00:06:22] FIX  svc_share : mot de passe 32 caracteres + AES uniquement
+[00:06:22] INFO   nouveau mot de passe : Yri=4X#7yL%3pCgFKDyF4*%@XoE!cZHz
+[00:06:22] INFO --- Compte local Administrateur_Local sur les postes ---
+[00:06:33] FIX    WS01 : Administrateur_Local absent
+[00:06:43] FIX    WS02 : Administrateur_Local absent
+[00:06:43] INFO --- Deploiement de LAPS ---
+[00:06:44] FIX  Schema etendu pour LAPS
+[00:06:44] FIX  OU=Postes : les machines peuvent deposer leur mot de passe
+[00:06:44] FIX  OU=Serveurs : les machines peuvent deposer leur mot de passe
+[00:06:44] FIX  GPO creee : PFA - LAPS
+[00:06:45] FIX  PFA - LAPS liee a OU=Postes
+[00:06:45] FIX  PFA - LAPS liee a OU=Serveurs
+[00:06:45] FIX  LAPS actif : 20 caracteres aleatoires, differents sur chaque poste,
+[00:06:45] INFO   renouveles tous les 30 jours et des chaque lecture.
+[00:06:45] INFO
+[00:06:45] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:45] INFO   nxc smb -M gpp_password ne trouve plus aucun Groups.xml.
+[00:06:45] INFO   La lecture de SYSVOL reste possible -- elle doit l'etre --
+[00:06:45] INFO   mais il n'y a plus rien a y lire.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000645
+**********************

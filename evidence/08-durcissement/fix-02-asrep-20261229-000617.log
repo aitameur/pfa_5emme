@@ -1,0 +1,45 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000617
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:17] INFO Journal : C:\lab\logs\fix-02-asrep-20261229-000617.log
+[00:06:17] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:17] FIX  Correctif 4.2 : AS-REP Roasting
+[00:06:17] INFO --- Recherche des comptes sans pre-authentification ---
+[00:06:18] WARN 3 compte(s) concerne(s) : l.fontaine, o.chevalier, y.breton
+[00:06:18] FIX  l.fontaine : pre-authentification Kerberos retablie
+[00:06:18] FIX  o.chevalier : pre-authentification Kerberos retablie
+[00:06:18] FIX  y.breton : pre-authentification Kerberos retablie
+[00:06:18] INFO --- Mots de passe casses pendant la campagne ---
+[00:06:18] FIX  l.fontaine : mot de passe 32 caracteres + AES uniquement
+[00:06:18] INFO   nouveau mot de passe : R3=bDH&gm?7xATbE4q_fEJsS+FP2tVK=
+[00:06:18] FIX  y.breton : mot de passe 32 caracteres + AES uniquement
+[00:06:18] INFO   nouveau mot de passe : hY#q8Z#?oEit8Si_-!5zEiuWmN=Uejv3
+[00:06:18] INFO --- Temoin o.chevalier : AES seulement, mot de passe conserve ---
+[00:06:18] FIX  o.chevalier : AES128 + AES256
+[00:06:18] INFO --- Verification ---
+[00:06:18] FIX  Aucun compte sans pre-authentification dans le domaine.
+[00:06:18] INFO
+[00:06:18] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:18] INFO   GetNPUsers.py ne rend AUCUN condensat. Chaque compte est refuse
+[00:06:18] INFO   avec KDC_ERR_PREAUTH_REQUIRED. Il n'y a plus rien a casser :
+[00:06:18] INFO   ce n'est pas un cassage qui echoue, c'est une attaque qui
+[00:06:18] INFO   n'a plus de matiere premiere.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000618
+**********************

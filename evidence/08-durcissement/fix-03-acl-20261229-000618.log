@@ -1,0 +1,78 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000618
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:18] INFO Journal : C:\lab\logs\fix-03-acl-20261229-000618.log
+[00:06:18] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:18] FIX  Correctif 4.3 : chaine d'ACL dangereuses
+[00:06:18] INFO --- Saut 4 : retrait des droits de replication (priorite absolue) ---
+[00:06:18] FIX  ACE retiree (1) : GG_IT_Admins -> DS-Replication-Get-Changes sur le domaine
+[00:06:18] FIX  ACE retiree (1) : GG_IT_Admins -> DS-Replication-Get-Changes-All sur le domaine
+[00:06:18] SKIP Aucune ACE a retirer : GG_IT_Admins -> DS-Replication-Get-Changes-In-Filtered-Set sur le domaine
+[00:06:18] INFO --- Saut 3 : retrait de WriteDacl sur GG_IT_Admins ---
+[00:06:18] FIX  ACE retiree (1) : t.dubois -> WriteDacl sur GG_IT_Admins
+[00:06:18] INFO --- Saut 2 : retrait de ForceChangePassword sur t.dubois ---
+[00:06:19] FIX  ACE retiree (1) : GG_Helpdesk -> ForceChangePassword sur t.dubois
+[00:06:19] INFO --- Saut 1 : retrait de GenericAll sur GG_Helpdesk ---
+[00:06:19] FIX  ACE retiree (1) : l.fontaine -> GenericAll sur GG_Helpdesk
+[00:06:19] INFO --- Chemins secondaires ---
+[00:06:19] FIX  ACE retiree (1) : GG_IT_Support -> GenericWrite sur h.perrin
+[00:06:19] FIX  ACE retiree (1) : a.rousseau -> WriteOwner sur GG_Backup_Operators
+[00:06:19] INFO --- Residus de la campagne d'attaque ---
+[00:06:19] SKIP Aucune ACE a retirer : t.dubois -> GenericAll sur GG_IT_Admins (porte derobee t.dubois)
+[00:06:19] FIX  ACE retiree (1) : l.fontaine -> GenericAll sur GG_IT_Admins (porte derobee l.fontaine)
+[00:06:19] FIX  l.fontaine retiree de GG_Helpdesk (residu d'attaque)
+[00:06:19] FIX  l.fontaine retiree de GG_IT_Admins (residu d'attaque)
+[00:06:19] INFO Mot de passe de t.dubois reinitialise pendant l'attaque, donc compromis.
+[00:06:19] FIX  t.dubois : mot de passe 32 caracteres + AES uniquement
+[00:06:19] INFO   nouveau mot de passe : C8X*FzjUaHD6GCM!rmRQMZQ*e4HH-%v*
+[00:06:19] INFO
+[00:06:19] INFO --- Audit : droits dangereux restants sur les objets sensibles ---
+[00:06:19] WARN Objet domaine : 4 droit(s) a examiner
+[00:06:19] WARN     BUILTIN\Incoming Forest Trust Builders -> ExtendedRight
+[00:06:19] WARN     PFA\Cloneable Domain Controllers -> ExtendedRight
+[00:06:19] WARN     PFA\Key Admins -> ReadProperty, WriteProperty
+[00:06:19] WARN     PFA\Enterprise Key Admins -> ReadProperty, WriteProperty
+[00:06:19] FIX  GG_IT_Admins : aucun droit dangereux non herite
+[00:06:19] FIX  GG_Helpdesk : aucun droit dangereux non herite
+[00:06:20] WARN t.dubois : 4 droit(s) a examiner
+[00:06:20] WARN     Everyone -> ExtendedRight
+[00:06:20] WARN     BUILTIN\Terminal Server License Servers -> ReadProperty, WriteProperty
+[00:06:20] WARN     BUILTIN\Terminal Server License Servers -> ReadProperty, WriteProperty
+[00:06:20] WARN     PFA\Cert Publishers -> ReadProperty, WriteProperty
+[00:06:20] FIX  GG_Backup_Operators : aucun droit dangereux non herite
+[00:06:20] WARN h.perrin : 4 droit(s) a examiner
+[00:06:20] WARN     Everyone -> ExtendedRight
+[00:06:20] WARN     BUILTIN\Terminal Server License Servers -> ReadProperty, WriteProperty
+[00:06:20] WARN     BUILTIN\Terminal Server License Servers -> ReadProperty, WriteProperty
+[00:06:20] WARN     PFA\Cert Publishers -> ReadProperty, WriteProperty
+[00:06:20] INFO
+[00:06:20] WARN 12 droit(s) restant(s) a examiner a la main.
+[00:06:20] WARN Certains peuvent etre legitimes : lire le tableau ci-dessus avant d'agir.
+[00:06:20] INFO
+[00:06:20] WARN Rappel : le condensat de krbtgt reste compromis.
+[00:06:20] INFO   Tout ticket forge avant ce correctif demeure valable jusqu'a
+[00:06:20] INFO   la double reinitialisation du compte krbtgt. Voir le rapport,
+[00:06:20] INFO   chapitre Durcissement, section "la limite du correctif".
+[00:06:20] INFO
+[00:06:20] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:20] INFO   bloodyAD get writable ne rend plus que les objets par defaut.
+[00:06:20] INFO   secretsdump.py echoue sur DRSUAPI avec un refus d'acces.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000620
+**********************

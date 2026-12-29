@@ -1,0 +1,52 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000620
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:20] INFO Journal : C:\lab\logs\fix-04-delegation-20261229-000620.log
+[00:06:20] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:20] FIX  Correctif 4.4 : delegations
+[00:06:20] INFO --- Delegation non contrainte ---
+[00:06:20] SKIP DC01 : controleur de domaine, drapeau legitime, conserve
+[00:06:20] FIX  WS01 : delegation non contrainte RETIREE
+[00:06:20] INFO --- Delegation contrainte et transition de protocole ---
+[00:06:20] FIX  svc_web : transition de protocole retiree (S4U2Self neutralise)
+[00:06:20] FIX  svc_web : liste de delegation effacee (4 service(s))
+[00:06:20] INFO --- Delegation contrainte basee sur les ressources ---
+[00:06:20] FIX  ACE retiree (1) : GG_IT_Support -> ecriture de msDS-AllowedToActOnBehalfOfOtherIdentity sur WS02
+[00:06:20] FIX  WS02 : attribut RBCD efface
+[00:06:20] INFO --- Quota de creation de comptes machine ---
+[00:06:21] FIX  Quota de comptes machine : 10 -> 0
+[00:06:21] INFO   -> la jonction au domaine passe desormais par un compte delegue
+[00:06:21] INFO   -> l'attaque RBCD perd son prerequis
+[00:06:21] INFO --- Comptes machine illegitimes ---
+[00:06:21] WARN Ordinateur non prevu : EVIL (cree le 12/24/2026 12:19:16)
+[00:06:21] FIX  EVIL$ supprime (compte machine cree par l'attaquante)
+[00:06:21] INFO --- Comptes a privileges marques non delegables ---
+[00:06:21] FIX  Administrator : marque sensible, ne peut plus etre delegue
+[00:06:21] FIX  c.bernard : marque sensible, ne peut plus etre delegue
+[00:06:21] FIX  t.dubois : marque sensible, ne peut plus etre delegue
+[00:06:21] INFO 3 compte(s) a privileges proteges.
+[00:06:21] INFO
+[00:06:21] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:21] INFO   getST.py -impersonate Administrator echoue en S4U2Self :
+[00:06:21] INFO   KDC_ERR_BADOPTION. Le controleur refuse de fabriquer un ticket
+[00:06:21] INFO   au nom d'un tiers, parce que plus aucun compte n'y est autorise.
+[00:06:21] INFO   addcomputer.py echoue : quota atteint (0 compte autorise).
+**********************
+Windows PowerShell transcript end
+End time: 20261229000621
+**********************

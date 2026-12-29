@@ -1,0 +1,76 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000645
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:45] INFO Journal : C:\lab\logs\fix-06-gpo-20261229-000645.log
+[00:06:45] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:45] FIX  Correctif 4.6 : politique, attributs, GPO et postes
+[00:06:45] INFO --- Politique de mots de passe ---
+[00:06:45] INFO Avant : longueur 7, verrouillage 0, expiration 00:00:00
+[00:06:45] FIX  Longueur minimale  : 7 -> 14
+[00:06:45] FIX  Seuil verrouillage : 0 -> 5
+[00:06:45] FIX  Historique         : 2 -> 24
+[00:06:45] FIX  Expiration         : 00:00:00 -> 365.00:00:00
+[00:06:45] FIX  Chiffrement reversible au niveau du domaine : desactive
+[00:06:45] INFO --- Chiffrement reversible ---
+[00:06:45] FIX  i.lemaire : drapeau de chiffrement reversible retire
+[00:06:46] FIX  i.lemaire : mot de passe 32 caracteres + AES uniquement
+[00:06:46] INFO   nouveau mot de passe : Tk#Hrr5W4nWS#vkb=E_+UdpxWG2mrjhw
+[00:06:46] FIX    copie dechiffrable purgee de NTDS.dit par le changement
+[00:06:46] FIX  svc_share : drapeau de chiffrement reversible retire
+[00:06:46] FIX  svc_share : mot de passe 32 caracteres + AES uniquement
+[00:06:46] INFO   nouveau mot de passe : 8EDsAL%Hx35%KhD5@wE9Rq8KEPb?MQ_@
+[00:06:46] FIX    copie dechiffrable purgee de NTDS.dit par le changement
+[00:06:46] INFO --- Secrets dans les attributs ---
+[00:06:46] FIX  f.girard : description assainie
+[00:06:46] FIX  z.olivier : attribut info efface
+[00:06:46] INFO --- Balayage des attributs de tous les comptes ---
+[00:06:46] FIX  Aucun attribut suspect dans l'annuaire.
+[00:06:46] INFO --- GPO de configuration des postes ---
+[00:06:46] FIX  WDigest UseLogonCredential = 0 : plus de mot de passe en clair en memoire
+[00:06:46] FIX  Signature SMB exigee des deux cotes : relais NTLM neutralise
+[00:06:46] FIX  CachedLogonsCount : 25 -> 2
+[00:06:46] FIX  Exclusion Defender retiree : HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths
+[00:06:46] FIX  Exclusion Defender retiree : HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions
+[00:06:46] FIX  Trafic NTLM sortant : audite
+[00:06:46] FIX  LmCompatibilityLevel = 5 : LM et NTLMv1 refuses
+[00:06:46] INFO --- Configuration locale des postes ---
+[00:06:50] FIX    WS01 : GG_Helpdesk retire des administrateurs locaux
+[00:06:50] FIX    WS01 : Tache PFA-Maintenance-Nocturne supprimee (son secret quittait les secrets LSA)
+[00:06:50] FIX    WS01 : C:\Tools supprime
+[00:06:50] FIX    WS01 : WDigest desactive immediatement
+[00:06:54] FIX    WS02 : GG_Helpdesk retire des administrateurs locaux
+[00:06:54] FIX    WS02 : Tache PFA-Maintenance-Nocturne supprimee (son secret quittait les secrets LSA)
+[00:06:54] FIX    WS02 : C:\Tools supprime
+[00:06:54] FIX    WS02 : WDigest desactive immediatement
+[00:06:54] INFO --- Groupe des utilisateurs proteges ---
+[00:06:54] FIX  t.dubois ajoute aux utilisateurs proteges (plus de RC4, NTLM, delegation ni cache)
+[00:06:54] FIX  c.bernard ajoute aux utilisateurs proteges (plus de RC4, NTLM, delegation ni cache)
+[00:06:54] FIX  a.rousseau ajoute aux utilisateurs proteges (plus de RC4, NTLM, delegation ni cache)
+[00:06:54] WARN Le compte Administrateur integre reste volontairement hors du groupe.
+[00:06:54] WARN   Raison : l'acces par transfert de port impose NTLM. Voir l'en-tete du script.
+[00:06:54] INFO
+[00:06:54] WARN Appliquer les strategies : gpupdate /force sur WS01 et WS02.
+[00:06:54] INFO
+[00:06:54] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:54] INFO   secretsdump.py ne rend plus aucune ligne CLEARTEXT.
+[00:06:54] INFO   La section LSA ne contient plus le secret de la tache planifiee.
+[00:06:54] INFO   Le cache MSCache v2 est reduit a deux entrees.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000654
+**********************

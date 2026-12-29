@@ -1,0 +1,60 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261229000615
+Username: PFA\Administrator
+RunAs User: PFA\Administrator
+Configuration Name: 
+Machine: DC01 (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File C:\lab\scripts\04-durcissement\Invoke-Harden.ps1 -Force -SkipVerification
+Process ID: 5368
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[00:06:15] INFO Journal : C:\lab\logs\fix-01-kerberoasting-20261229-000613.log
+[00:06:16] OK   Controleur de domaine DC01, domaine pfa.local.
+[00:06:16] FIX  Correctif 4.1 : Kerberoasting
+[00:06:16] INFO --- Mots de passe des comptes de service ---
+[00:06:16] FIX  svc_sql : mot de passe 32 caracteres + AES uniquement
+[00:06:16] INFO   nouveau mot de passe : iz&+b_bBM@b+@Kz%ryt+3Mgvn=cYGV23
+[00:06:16] FIX  svc_web : mot de passe 32 caracteres + AES uniquement
+[00:06:16] INFO   nouveau mot de passe : ZT2SSp7m2izw4!@t592ge-s-?x5K-_jj
+[00:06:16] FIX  svc_backup : mot de passe 32 caracteres + AES uniquement
+[00:06:16] INFO   nouveau mot de passe : 9Bitqn=vwj7unX4Mg?FDW%AeGLL?Xu59
+[00:06:16] INFO --- Temoin svc_share : AES seulement, mot de passe conserve ---
+[00:06:16] FIX  svc_share : AES128 + AES256, RC4 retire
+[00:06:16] INFO --- Balayage des types de chiffrement ---
+[00:06:17] FIX  krbtgt : chiffrement 0 -> 24 (AES)
+[00:06:17] SKIP svc_sql : deja en AES
+[00:06:17] SKIP svc_web : deja en AES
+[00:06:17] SKIP svc_backup : deja en AES
+[00:06:17] SKIP svc_share : deja en AES
+[00:06:17] INFO Comptes utilisateur portant un SPN : 5
+[00:06:17] INFO --- Privileges des comptes de service ---
+[00:06:17] FIX  svc_backup retire de Backup Operators
+[00:06:17] INFO   -> plus de SeBackupPrivilege sur le DC, plus de copie de NTDS.dit
+[00:06:17] FIX  svc_sql : marque sensible, non delegable
+[00:06:17] FIX  svc_web : marque sensible, non delegable
+[00:06:17] FIX  svc_backup : marque sensible, non delegable
+[00:06:17] FIX  svc_share : marque sensible, non delegable
+[00:06:17] INFO --- Demonstration gMSA ---
+[00:06:17] SKIP Cle racine KDS deja presente
+[00:06:17] FIX  gmsa_sql cree
+[00:06:17] INFO   mot de passe : 240 octets aleatoires, renouvele tous les 30 jours
+[00:06:17] INFO   aucun humain ne le connait, aucun cassage n'est envisageable
+[00:06:17] INFO   installation cote serveur : Install-ADServiceAccount gmsa_sql
+[00:06:17] INFO
+[00:06:17] FIX  Resultat attendu de l'attaque rejouee :
+[00:06:17] INFO   GetUserSPNs.py rend toujours des tickets -- c'est normal et
+[00:06:17] INFO   inevitable, tout utilisateur authentifie peut en demander.
+[00:06:17] INFO   Mais ils sont en $krb5tgs$18$ (AES256) et non plus en $krb5tgs$23$,
+[00:06:17] INFO   et hashcat ne retrouve plus aucun mot de passe.
+**********************
+Windows PowerShell transcript end
+End time: 20261229000617
+**********************
