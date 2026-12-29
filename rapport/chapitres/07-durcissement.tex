@@ -407,25 +407,39 @@ qui reste en échec et une explication écrite à un chiffre flatteur obtenu en
 déplaçant la règle.
 \end{infobox}
 
-\subsection{K3 : un témoin, délibérément laissé en échec}
+\subsection{K3 : \texttt{krbtgt}, le secret que le durcissement ne change pas}
 
-Le contrôle \texttt{K3} passe de 5 à 1. Le compte restant est
-\texttt{svc\_share}, et son mot de passe a été conservé \textbf{par
-conception}. Il porte dès l'origine 32 caractères aléatoires : il doit donc
-résister dans les deux états.
+Le contrôle \texttt{K3} passe de 5 à 1. Le compte restant n'est aucun des
+quatre comptes de service : leurs secrets ont tous été régénérés pendant le
+correctif~1, et la trace de \texttt{GetUserSPNs.py} citée plus loin dans ce même
+chapitre l'atteste --
+\texttt{PasswordLastSet} y vaut \texttt{2026-12-29 00:06:16} pour trois
+d'entre eux et \texttt{00:06:46} pour \texttt{svc\_share}.
 
-Le garder isole la variable. Même compte, même secret, seul le chiffrement
-change -- de sorte que si l'attaque rejouée échoue sur ce compte, c'est le
-durcissement qui en est la cause et rien d'autre. Sans témoin, un mot de passe
-régénéré et un chiffrement changé auraient agi ensemble, et la démonstration
-n'aurait pas pu attribuer l'échec à l'un plutôt qu'à l'autre.
+Le compte restant est \texttt{krbtgt}. Son \texttt{pwdLastSet} vaut
+\textbf{2026-12-22 10:46:02}, soit l'instant de la promotion du contrôleur :
+son mot de passe n'a jamais été changé depuis la création du domaine. Le
+durcissement a bien porté son \texttt{msDS-SupportedEncryptionTypes} de 0
+à 24, mais il n'a pas touché au secret lui-même.
 
-\begin{alertbox}[Le contrôle a néanmoins raison sur le fond]
-Le condensat du ticket de service de \texttt{svc\_share} a été exfiltré
-pendant la campagne. \textbf{Non cassé n'est pas non compromis} : un secret
-sorti du domaine doit être changé, qu'il ait résisté ou non. En production, ce
-compte serait régénéré comme les autres. Il ne survit ici qu'au titre de
-l'expérience.
+\begin{alertbox}[Pourquoi ce contrôle en échec est le plus important des vingt]
+La campagne a \textbf{exfiltré le condensat de \texttt{krbtgt}} par DCSync, et
+s'en est servie pour forger un \emph{Golden Ticket}.
+Or ce condensat est la clé de signature de tous les tickets du domaine. Tant
+qu'il n'a pas changé, \textbf{un ticket forgé avant le durcissement reste
+valide} : les sept correctifs ont fermé les portes d'entrée, mais le passe
+général est toujours entre les mains de l'attaquant.
+
+C'est la raison d'être de la \textbf{double réinitialisation de
+\texttt{krbtgt}} -- deux fois de suite, en espaçant les deux opérations d'un
+délai supérieur à la durée de vie d'un ticket et au cycle de réplication, car
+l'annuaire conserve le mot de passe précédent. Les scripts de durcissement le
+signalent explicitement à trois reprises plutôt que de l'exécuter, parce que
+l'opération invalide tous les tickets en cours et exige donc une fenêtre de
+maintenance : c'est une décision d'exploitation, pas un script.
+
+\textbf{Non cassé n'est pas non compromis.} Un secret sorti du domaine doit
+être changé, qu'il ait résisté ou non à l'attaque.
 \end{alertbox}
 
 \subsection{Un défaut du vérificateur, et ce qu'il enseigne}

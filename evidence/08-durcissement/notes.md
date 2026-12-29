@@ -58,13 +58,35 @@ Le detecteur n'a volontairement pas ete modifie pour les ecarter : `avant.csv`
 etait deja mesure, et changer la regle de mesure entre les deux fichiers aurait
 casse la comparaison.
 
-**K3 = 1.** Le compte temoin `svc_share` conserve son mot de passe, par
-conception : 32 caracteres aleatoires des l'origine, il doit resister dans les
-deux etats. Le garder isole la variable — meme compte, meme secret, seul le
-chiffrement change — de sorte que l'echec de l'attaque rejouee prouve le
-durcissement et rien d'autre. Le controle a neanmoins raison sur le fond : le
-condensat TGS de ce compte a ete exfiltre pendant la campagne. Non casse n'est
-pas non compromis ; en production il serait change.
+**K3 = 1 : c'est `krbtgt`, pas `svc_share`.** Verifie le 2026-12-29 par
+requete LDAP sur `pwdLastSet` depuis KALI01 (compte `j.martin`) :
+
+| compte | `pwdLastSet` (UTC) | compte par K3 ? |
+|---|---|---|
+| `krbtgt` | 2026-12-22 10:46:02 | **OUI** |
+| `svc_sql` / `svc_web` / `svc_backup` | 2026-12-29 00:06:16 | non |
+| `svc_share` | 2026-12-29 00:06:46 | non |
+
+K3 compte les comptes a SPN dont `PasswordLastSet` date de plus d'un jour
+(`Test-Durcissement.ps1` l. 131-134). Les quatre comptes de service ont tous
+ete regenerees par le correctif 1 — `svc_share` compris, ce que la sortie de
+`GetUserSPNs.py` affiche d'ailleurs en clair. Le seul restant est `krbtgt`,
+dont le secret date de la promotion du controleur.
+
+Une note anterieure attribuait ce 1 a `svc_share` « conserve comme temoin ».
+C'etait faux : son mot de passe a bien ete change, et la trace citee dans le
+rapport le montrait deja. Corrige ici et au chapitre 7.
+
+**Et ce controle en echec est le plus important des vingt.** La campagne a
+exfiltre le condensat de `krbtgt` par DCSync et s'en est servie pour forger un
+Golden Ticket. Ce condensat signe tous les tickets du domaine : tant qu'il n'a
+pas change, **un ticket forge avant le durcissement reste valide**. Les
+correctifs ont ferme les portes, le passe general est toujours chez
+l'attaquant. D'ou la double reinitialisation de `krbtgt`, espacee d'un delai
+superieur a la duree de vie d'un ticket — que les scripts signalent trois fois
+(`03-acl-dangereuses.ps1` l. 200, `07-journalisation.ps1` l. 267,
+`Invoke-Harden.ps1` l. 187) sans l'executer, parce qu'elle invalide tous les
+tickets en cours et releve donc d'une fenetre de maintenance.
 
 ## Deux ecarts entre les journaux et `apres.csv`, expliques
 
