@@ -58,6 +58,7 @@ with `--private-ip-address 10.10.10.10`, not a snapshot revert. `lab/06-etats-du
 | KALI01 (Ubuntu 24.04) | `i-0055b161b4dcc7115` · `10.10.10.100` · the only SSM entry point |
 | AMI `10-lab-sain` | `ami-065c0790ef6a772e7` |
 | AMI `20-vulnerable` | `ami-0776ebb2558d996a3` |
+| AMI `30-corrige` | `ami-0167f6ef1320f44fb` |
 
 Instance ids and private IPs survive a session restart; **KALI01's public IP does not**.
 `Start Lab` restarts the instances by itself — no `terraform apply`, no `start-instances`

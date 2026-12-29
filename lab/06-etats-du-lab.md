@@ -23,7 +23,7 @@ entre les deux séries de résultats **est** la démonstration.
 |---|---|---|---|
 | `10-lab-sain` | `ami-065c0790ef6a772e7` | DC01 `i-0c7a2702639a69981` | 2026-12-22 |
 | `20-vulnerable` | `ami-0776ebb2558d996a3` | DC01 `i-0c7a2702639a69981` | 2026-12-22 |
-| `30-corrige` | *à produire* | | |
+| `30-corrige` | `ami-0167f6ef1320f44fb` | DC01 `i-0259a18e53fdb9257` | 2026-12-29 |
 
 Créer un point de restauration :
 
