@@ -103,7 +103,7 @@ log "La collecte est automatisable, pas l'analyse : les captures de graphes"
 log "se font a la main dans l'interface."
 log ''
 log '  1. Demarrer la pile  : docker compose -f tools/bloodhound/docker-compose.yml up -d'
-log '  2. Ouvrir            : http://localhost:8080'
+log '  2. Ouvrir            : http://localhost:8888'
 log '  3. Importer          : Quick Upload, deposer le ZIP'
 log '  4. Marquer possedes  : clic droit > Mark as Owned sur les comptes casses'
 log '  5. Capturer          : Shortest paths to Domain Admins'
