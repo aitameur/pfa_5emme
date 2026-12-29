@@ -79,14 +79,16 @@ Les scripts de rejeu existent, mais ils servent exclusivement à reproduire la
 campagne \emph{à l'identique} sur l'environnement corrigé, pour que la
 comparaison avant/après porte sur des commandes strictement égales.
 
-\subsection*{Deux environnements, une seule conception}
+\subsection*{Un laboratoire déployé dans le nuage}
 
-Le laboratoire a été conçu pour VMware Workstation, qui reste l'architecture
-de référence de ce rapport, puis déployé sur Amazon Web Services sous forme
-d'infrastructure as code. Cette double cible n'est pas une redondance : elle
-met en évidence des différences de comportement réelles -- le réseau AWS ne
-transporte ni diffusion ni multidiffusion, ce qui rend inopérantes des
-attaques qui fonctionnent sur un réseau commuté classique.
+Le laboratoire a été déployé et exploité sur \textbf{Amazon Web Services},
+sous forme d'infrastructure as code. Toutes les mesures de ce rapport, sans
+exception, proviennent de ce déploiement. Ce choix a une conséquence
+technique qu'il faut énoncer plutôt que taire : le réseau AWS ne transporte
+ni diffusion ni multidiffusion, ce qui rend structurellement inopérantes les
+attaques qui en dépendent -- empoisonnement de résolution de noms,
+usurpation ARP, interception IPv6. Elles sont donc étudiées sans être
+exécutées, et le chapitre de conception le justifie.
 
 \subsection*{Chaque preuve est tracée}
 

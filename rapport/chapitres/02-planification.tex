@@ -35,17 +35,6 @@ correctifs mais la pollution laissée par la première. Les trois états
 garantissent que les deux campagnes partent de conditions identiques.
 \end{infobox}
 
-\section{Chronologie}
-
-% TODO : insérer le diagramme de Gantt une fois produit.
-% \begin{figure}[H]
-%   \centering
-%   \includegraphics[width=\linewidth, keepaspectratio]{diagramme_gantt.png}
-%   \caption{Diagramme de Gantt du projet}
-% \end{figure}
-
-\textit{Diagramme de Gantt à insérer.}
-
 \section{Ressources mobilisées}
 
 \subsection{Matériel}
@@ -67,8 +56,9 @@ BloodHound se fait hors ligne à partir des données collectées.
 \textbf{Outil} & \textbf{Rôle} & \textbf{Où il s'exécute} \\
 \midrule
 \endhead
-VMware Workstation 17 & Hyperviseur & Poste de travail \\
-Terraform & Infrastructure as code (variante AWS) & Poste de travail \\
+Amazon EC2 & Hébergement des quatre machines du laboratoire & Amazon Web Services \\
+Terraform & Déploiement du laboratoire en infrastructure as code & Poste de travail \\
+AWS Systems Manager & Accès aux machines, sans adresse publique ni ouverture de port & Poste de travail \\
 PowerShell / AD DS & Construction et durcissement de l'annuaire & Contrôleur de domaine \\
 Nmap & Découverte de services & Machine d'attaque \\
 ldapsearch & Énumération de l'annuaire & Machine d'attaque \\
@@ -77,7 +67,7 @@ Impacket & Attaques Kerberos, réplication, délégation & Machine d'attaque \\
 bloodyAD & Lecture et écriture d'objets et d'ACL & Machine d'attaque \\
 kerbrute & Énumération d'utilisateurs & Machine d'attaque \\
 BloodHound CE & Cartographie des chemins d'attaque & Poste de travail (hors ligne) \\
-hashcat & Cassage hors ligne & Poste de travail (GPU) \\
+hashcat & Cassage hors ligne des condensats & Machine d'attaque \\
 \bottomrule
 \end{longtable}
 

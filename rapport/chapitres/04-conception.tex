@@ -17,27 +17,31 @@ sujet.
   \item \textbf{Isolement.} Le segment n'est routé vers aucun réseau réel.
 \end{enumerate}
 
-\section{Topologie de référence}
+\section{Topologie déployée}
+
+Quatre machines sur un sous-réseau unique, décrites intégralement par le code
+Terraform du dépôt. Aucune n'a d'adresse publique.
 
 \renewcommand{\arraystretch}{1.3}
 \begin{table}[H]
 \centering
-\begin{tabular}{@{}>{\bfseries}l l c c l@{}}
+\begin{tabular}{@{}>{\bfseries}l l l c l@{}}
 \toprule
-\textbf{Machine} & \textbf{Système} & \textbf{vCPU} & \textbf{RAM} & \textbf{Adresse} \\
+\textbf{Machine} & \textbf{Système} & \textbf{Gabarit} & \textbf{RAM} & \textbf{Adresse} \\
 \midrule
-DC01   & Windows Server 2022 -- AD DS + DNS & 2 & 3 Go & \texttt{10.10.10.10} \\
-WS01   & Windows 10 Entreprise, membre       & 2 & 3 Go & \texttt{10.10.10.20} \\
-WS02   & Clone lié de WS01, membre           & 2 & 2 Go & \texttt{10.10.10.21} \\
-KALI01 & Distribution d'audit, non jointe    & 2 & 4 Go & \texttt{10.10.10.100} \\
-Hôte   & Hyperviseur uniquement              & -- & -- & \texttt{10.10.10.1} \\
+DC01   & Windows Server 2022 -- AD DS + DNS       & \texttt{t3.medium} & 4 Go & \texttt{10.10.10.10} \\
+WS01   & Windows Server 2022, membre              & \texttt{t3.medium} & 4 Go & \texttt{10.10.10.20} \\
+WS02   & Windows Server 2022 Core, membre         & \texttt{t3.small}  & 2 Go & \texttt{10.10.10.21} \\
+KALI01 & Ubuntu 24.04, machine d'attaque, non jointe & \texttt{t3.medium} & 4 Go & \texttt{10.10.10.100} \\
 \bottomrule
 \end{tabular}
-\caption{Topologie de référence du laboratoire}
+\caption{Topologie du laboratoire telle qu'elle a été déployée}
 \end{table}
 
-Domaine \dom{} (NetBIOS \texttt{PFA}), segment \texttt{10.10.10.0/24} en
-réseau privé à l'hôte, serveur DHCP désactivé, adressage statique.
+Domaine \dom{} (NetBIOS \texttt{PFA}), sous-réseau \texttt{10.10.10.0/24},
+adressage statique porté par l'interface réseau de chaque instance et non par
+un bail. Aucune adresse publique : l'accès aux machines passe par un canal
+sortant ouvert depuis la machine d'attaque, sans aucune règle entrante.
 
 \begin{alertbox}[Une règle qui casse silencieusement un laboratoire AD]
 \textbf{Un seul serveur DNS, \texttt{10.10.10.10}, sur toutes les machines du
@@ -47,11 +51,13 @@ résolveur public, la résolution de
 comme l'énumération Kerberos s'interrompent sur une erreur trompeuse.
 \end{alertbox}
 
-\section{Seconde cible de déploiement : le cloud}
+\section{Ce que la plateforme a imposé à la conception}
 
-La même topologie a été portée sur Amazon Web Services sous forme
-d'infrastructure as code. Trois écarts ont été imposés par la plateforme et
-sont assumés comme tels.
+Le laboratoire avait d'abord été dessiné pour un hyperviseur local, avec des
+postes clients Windows~10 et un réseau commuté. Le déploiement sur Amazon Web
+Services a imposé trois écarts à ce dessin initial. Ils sont énoncés ici
+plutôt que tus, parce que le troisième a une conséquence directe sur le
+périmètre des attaques traitées.
 
 \begin{longtable}{@{}>{\bfseries}p{4.2cm} p{9.8cm}@{}}
 \toprule
