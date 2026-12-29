@@ -98,3 +98,21 @@ l'affirmer (`03-attaques/02-asrep-roasting.sh`,
 zero condensat `$krb5asrep$` — seule la justification l'est, et c'est elle qui
 est citee dans le rapport (chapitre 7, encadre « Un detail de lecture qui compte
 devant un jury »).
+
+**K1 compte 5 comptes a SPN, `GetUserSPNs.py` n'en liste que 4.** Le cinquieme
+est **`krbtgt`**, qui porte `kadmin/changepw`. Preuve directe dans le depot :
+`evidence/02-reconnaissance/B5-ldap-comptes-avec-spn.txt` le nomme avec son SPN,
+et le dump compte bien cinq `sAMAccountName` (`krbtgt`, `svc_sql`, `svc_web`,
+`svc_backup`, `svc_share`). Le correctif et le verificateur utilisent le meme
+filtre LDAP `(servicePrincipalName=*)` sur `Get-ADUser`, donc tous deux voient 5 ;
+Impacket, lui, ajoute a son filtre
+`(UserAccountControl:1.2.840.113556.1.4.803:=512)` et
+`(!(UserAccountControl:1.2.840.113556.1.4.803:=2))` — compte normal, non
+desactive. `krbtgt` etant desactive par construction, il en est exclu. Les deux
+comptages sont donc justes sur leur propre perimetre, et les 7 SPN de la trace
+se repartissent bien sur 4 comptes attaquables.
+
+Ces deux fichiers portent au passage une preuve utile au rapport : le
+`msDS-SupportedEncryptionTypes` de `krbtgt` y passe de **0** (`20-vulnerable`) a
+**24** (`30-corrige`). C'est le durcissement du compte krbtgt constate **depuis
+le poste de l'attaquant**, par simple lecture LDAP, sans aucun acces au DC.
