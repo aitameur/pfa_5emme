@@ -31,7 +31,79 @@ délégation écrite sur un poste. Mesurer les correctifs sans restaurer
 mesurerait la pollution, pas la protection.
 \end{alertbox}
 
+La mesure elle-même repose sur un seul outil,
+\texttt{Test-Durcissement.ps1}, qui évalue \textbf{vingt contrôles} et exporte
+le résultat en CSV. Il est exécuté deux fois, une fois sur chaque état, et
+c'est la différence entre les deux fichiers qui constitue la preuve. Condition
+de validité, non négociable : \textbf{la même version du vérificateur pour les
+deux mesures}. Une mesure prise avec une règle et comparée à une mesure prise
+avec une autre ne prouve rien -- la première campagne de mesure a d'ailleurs
+dû être refaite pour cette raison, après correction de deux défauts du
+vérificateur analysés en fin de chapitre.
+
+\section{L'état de départ, mesuré avant toute correction}
+
+Avant d'appliquer quoi que ce soit, le vérificateur est passé sur le domaine
+tel que la campagne d'intrusion l'avait laissé. Le verdict est sans nuance :
+\textbf{zéro contrôle conforme sur vingt}.
+
+\preuve{08-durcissement/01-avant-tableau-controles.png}{État initial : les
+vingt contrôles, tous en \texttt{ECHEC}. La colonne \emph{Observe} donne la
+valeur mesurée face à la valeur attendue -- cinq comptes à SPN acceptant RC4,
+trois comptes sans pré-authentification, quatorze droits dangereux, un quota
+de comptes machine à 10}{fig:dur-avant-table}
+
+\preuve{08-durcissement/02-avant-bilan-controles.png}{Le bilan de la même
+exécution : \texttt{Conformes : 0 sur 20}. Chaque ligne rappelle la valeur
+attendue et la valeur observée ; le tableau est exporté vers
+\texttt{avant.csv}, qui servira de terme de comparaison}{fig:dur-avant-bilan}
+
+\subsection{Un annuaire déjà compromis, et c'est volontaire}
+
+L'annuaire mesuré ici n'a pas été restauré depuis l'image
+\texttt{20-vulnerable} : il portait encore les écritures de la campagne
+d'intrusion. Ce choix est assumé, et il est documenté comme tel dans les notes
+de preuve.
+
+\begin{infobox}[Pourquoi partir d'un annuaire sale est plus réaliste]
+Un auditeur mesure toujours un annuaire déjà vécu, jamais un état vierge. Les
+résidus de la campagne -- un compte machine créé par l'attaquante, une porte
+dérobée posée dans une liste de contrôle d'accès, une appartenance de groupe
+ajoutée -- sont précisément ce qu'un durcissement doit savoir traiter,
+\textbf{en plus} des vulnérabilités d'origine. La limite est énoncée sans
+détour : la comparaison avant/après perd en rigueur ce qu'elle gagne en
+réalisme, et le script lui-même l'affiche au lancement.
+\end{infobox}
+
+Trois captures documentent ces résidus avant leur suppression.
+
+\preuve{08-durcissement/03-avant-evil-dans-annuaire.png}{Le conteneur
+\texttt{Computers} du domaine : le compte machine \texttt{EVIL}, créé par
+l'attaquante pendant la phase de mouvement latéral, figure toujours dans
+l'annuaire}{fig:dur-avant-evil}
+
+\preuve{08-durcissement/04-avant-acl-backdoor.png}{Onglet \emph{Sécurité} du
+groupe \texttt{GG\_IT\_Admins} : \texttt{l.fontaine} -- une alternante sans
+aucun privilège au départ -- y dispose du \emph{contrôle total}. C'est la
+porte dérobée posée au saut~3 de la chaîne d'ACL}{fig:dur-avant-acl}
+
+\preuve{08-durcissement/05-avant-fontaine-membre.png}{Onglet \emph{Membres} du
+même groupe : \texttt{Lucas Fontaine} est devenu membre de
+\texttt{GG\_IT\_Admins}, aux côtés des deux comptes légitimes}{fig:dur-avant-membre}
+
 \section{Correctifs par scénario}
+
+Les correctifs sont regroupés en \textbf{sept scripts}, orchestrés par
+\texttt{Invoke-Harden.ps1}, et appliqués en une seule exécution de
+\textbf{quarante-trois secondes}. Chacun produit son propre transcript
+horodaté : ces journaux sont les pièces citées ci-dessous, et une ligne de
+journal horodatée vaut une capture -- elle est vérifiable et elle se cite sans
+image.
+
+\preuve{08-durcissement/06-correctifs-lancement.png}{Lancement de
+\texttt{Invoke-Harden.ps1} : les sept correctifs annoncés avant exécution,
+l'avertissement que des mots de passe du domaine vont changer, et le rappel
+explicite de la limite liée à l'état de départ}{fig:dur-lancement}
 
 \subsection{Comptes de service}
 
@@ -50,11 +122,34 @@ Retirer les comptes de service des groupes privilégiés & Même cassé, le comp
 \bottomrule
 \end{longtable}
 
+\preuve{08-durcissement/07-correctif-01-comptes-service.png}{Correctif 1 en
+cours : mots de passe de 32 caractères sur les trois comptes de service,
+\texttt{krbtgt} passé du type de chiffrement \texttt{0} à \texttt{24} (AES),
+et \texttt{svc\_backup} retiré de \emph{Backup Operators} -- donc privé du
+privilège de sauvegarde qui donnait accès à \texttt{NTDS.dit}}{fig:dur-correctif1}
+
+Le compte \texttt{svc\_share} est traité à part : il conserve son mot de
+passe et ne reçoit que le changement de chiffrement. C'est le \textbf{témoin}
+de l'expérience, et la section consacrée aux non-conformités explique
+pourquoi.
+
 \subsection{Pré-authentification Kerberos}
 
 Retirer l'attribut sur les trois comptes concernés. L'attaque devient
 impossible : le contrôleur n'émet plus de réponse chiffrée sans
 authentification préalable.
+
+\begin{lstlisting}[style=trace]
+[00:06:18] WARN 3 compte(s) concerne(s) : l.fontaine, o.chevalier, y.breton
+[00:06:18] FIX  l.fontaine : pre-authentification Kerberos retablie
+[00:06:18] FIX  o.chevalier : pre-authentification Kerberos retablie
+[00:06:18] FIX  y.breton : pre-authentification Kerberos retablie
+[00:06:18] FIX  Aucun compte sans pre-authentification dans le domaine.
+\end{lstlisting}
+
+Les deux comptes dont le mot de passe avait été cassé pendant la campagne sont
+en outre régénérés : un secret exfiltré reste compromis même après que la
+faille qui l'a livré a été fermée.
 
 \subsection{Chaîne d'ACL}
 
@@ -73,6 +168,20 @@ Restreindre la réinitialisation forcée à une unité d'organisation d'utilisat
 Auditer les droits d'écriture de descripteur et de propriétaire & Ferme les chemins alternatifs \\
 \bottomrule
 \end{longtable}
+
+Le script traite les quatre sauts \textbf{dans l'ordre inverse de l'attaque},
+en commençant par le dernier : si l'exécution devait être interrompue, le
+saut effectivement fatal -- la réplication -- serait déjà fermé.
+
+\begin{lstlisting}[style=trace]
+[00:06:18] INFO --- Saut 4 : retrait des droits de replication (priorite absolue) ---
+[00:06:18] FIX  ACE retiree (1) : GG_IT_Admins -> DS-Replication-Get-Changes sur le domaine
+[00:06:18] FIX  ACE retiree (1) : GG_IT_Admins -> DS-Replication-Get-Changes-All sur le domaine
+[00:06:18] FIX  ACE retiree (1) : t.dubois -> WriteDacl sur GG_IT_Admins
+[00:06:19] FIX  ACE retiree (1) : GG_Helpdesk -> ForceChangePassword sur t.dubois
+[00:06:19] FIX  ACE retiree (1) : l.fontaine -> GenericAll sur GG_Helpdesk
+[00:06:19] FIX  l.fontaine retiree de GG_IT_Admins (residu d'attaque)
+\end{lstlisting}
 
 \subsection{Délégations}
 
@@ -93,6 +202,22 @@ Retirer le droit d'écriture de l'attribut de délégation sur les postes & Ferm
 \bottomrule
 \end{longtable}
 
+\begin{lstlisting}[style=trace]
+[00:06:20] SKIP DC01 : controleur de domaine, drapeau legitime, conserve
+[00:06:20] FIX  WS01 : delegation non contrainte RETIREE
+[00:06:20] FIX  svc_web : transition de protocole retiree (S4U2Self neutralise)
+[00:06:20] FIX  WS02 : attribut RBCD efface
+[00:06:21] FIX  Quota de comptes machine : 10 -> 0
+[00:06:21] WARN Ordinateur non prevu : EVIL (cree le 12/24/2026 12:19:16)
+[00:06:21] FIX  EVIL$ supprime (compte machine cree par l'attaquante)
+\end{lstlisting}
+
+La première ligne mérite d'être lue : le drapeau de délégation non contrainte
+est \textbf{conservé sur DC01}. Sur un contrôleur de domaine il est légitime
+et nécessaire ; le retirer casserait le domaine sans rien protéger. Un
+durcissement qui ne sait pas distinguer une configuration dangereuse d'une
+configuration normale n'est pas un durcissement, c'est une panne.
+
 \subsection{Protocoles et socle}
 
 \begin{itemize}[leftmargin=*, itemsep=3pt]
@@ -106,6 +231,16 @@ Retirer le droit d'écriture de l'attribut de délégation sur les postes & Ferm
         passe}, y compris dans les fichiers résiduels du partage système.
 \end{itemize}
 
+Le partage système reste lisible par tout compte du domaine -- il doit l'être,
+c'est par lui que les stratégies sont appliquées. Le correctif ne ferme donc
+pas la lecture : il fait en sorte qu'il n'y ait \textbf{plus rien à y lire}.
+La stratégie porteuse du \emph{cpassword} est supprimée, le script de session
+qui nommait un compte en clair également, et le compte ainsi exposé est
+régénéré puisque son secret doit être tenu pour compromis. Le mot de passe
+administrateur local est enfin confié à LAPS : vingt caractères aléatoires,
+différents sur chaque poste, renouvelés tous les trente jours et dès chaque
+lecture.
+
 \subsection{Après compromission avérée}
 
 La rotation \textbf{double} du mot de passe du compte \texttt{krbtgt}, espacée
@@ -117,6 +252,18 @@ Après une compromission de la clé \texttt{krbtgt}, la reconstruction du
 domaine reste la seule réponse pleinement sûre. La rotation double est une
 mesure de réduction du risque, pas une garantie.
 \end{alertbox}
+
+C'est la seule opération que le script refuse délibérément d'automatiser :
+elle invalide toutes les sessions en cours, et son effet dépend d'un délai de
+plusieurs heures entre les deux réinitialisations. Elle est signalée en fin
+d'exécution comme restant \emph{à faire à la main}.
+
+\subsection{Bilan de l'exécution}
+
+\preuve{08-durcissement/08-bilan-sept-correctifs.png}{Récapitulatif des sept
+correctifs, tous en \texttt{OK}, pour une durée totale de \texttt{00:43}. La
+mention \texttt{Domaine en etat 30-corrige} est le point de bascule : c'est à
+partir de là que la campagne d'intrusion peut être rejouée}{fig:dur-bilan-correctifs}
 
 \section{Détection}
 
@@ -153,26 +300,290 @@ Ces trois corrélations auraient levé une alerte sur la campagne menée. Aucune
 ne repose sur un événement exceptionnel.
 \end{infobox}
 
-\section{Comparaison avant/après}
+Encore faut-il que les événements soient collectés. Le septième correctif
+active onze sous-catégories d'audit avancé, pose une liste d'audit sur les
+trois droits de réplication de l'objet domaine -- de sorte que toute
+réplication génère désormais un 4662 nommant l'appelant, son adresse et le
+droit exercé -- et porte le journal de sécurité de 128~Mo à 1024~Mo. Sur un
+journal de 128~Mo, une campagne comme celle du chapitre précédent se recouvre
+elle-même en quelques heures : la trace existe, puis disparaît avant d'être lue.
 
-% TODO : remplir après exécution de la campagne de vérification sur 30-corrige.
+\section{Mesure : les vingt contrôles, avant et après}
 
-\begin{longtable}{@{}>{\bfseries}p{4.4cm} p{4.4cm} p{5.0cm}@{}}
+Le même vérificateur, dans la même version, a été passé sur l'état corrigé.
+
+\preuve{08-durcissement/10-apres-bilan-controles.png}{Après durcissement :
+\texttt{Conformes : 18 sur 20}. Les deux lignes restantes, \texttt{K3} et
+\texttt{C2}, sont rappelées sous le bilan avec la valeur observée -- elles
+sont analysées ci-après, ce ne sont pas des correctifs manqués}{fig:dur-apres-bilan}
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\bfseries}p{0.7cm} >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{2.0cm}@{}}
+\caption{Les vingt contrôles de conformité, avant et après durcissement.
+Source : \texttt{evidence/09-comparaison/avant.csv} et \texttt{apres.csv},
+produits par la même version de \texttt{Test-Durcissement.ps1}}
+\label{tab:dur-controles}\\
 \toprule
-\textbf{Attaque rejouée} & \textbf{État vulnérable} & \textbf{État corrigé} \\
+\textbf{Id} & \textbf{Contrôle} & \textbf{Attendu} & \textbf{Avant} & \textbf{Après} & \textbf{Verdict} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Attaque rejouée} & \textbf{État vulnérable} & \textbf{État corrigé} \\
+\textbf{Id} & \textbf{Contrôle} & \textbf{Attendu} & \textbf{Avant} & \textbf{Après} & \textbf{Verdict} \\
 \midrule
 \endhead
-AS-REP Roasting & 3 réponses chiffrées, 2 cassées & \textit{à mesurer} \\
-Kerberoasting & 4 tickets, 3 cassés & \textit{à mesurer} \\
-Abus de délégation & Compromission totale & \textit{à mesurer} \\
-Chaîne d'ACL & Compromission totale & \textit{à mesurer} \\
-Mouvement latéral & Contrôle d'un poste & \textit{à mesurer} \\
-Ticket forgé & Persistance établie & \textit{à mesurer} \\
+K1 & Comptes à SPN acceptant RC4 & 0 & 5 sur 5 & 0 sur 5 & CONFORME \\
+K2 & Comptes de service dans \emph{Backup Operators} & 0 & 1 & 0 & CONFORME \\
+K3 & Comptes à SPN dont le secret date d'avant le durcissement & 0 & 5 & 1 & ÉCHEC \\
+A1 & Comptes sans pré-authentification Kerberos & 0 & 3 & 0 & CONFORME \\
+C1 & Droits de réplication accordés hors administration & 0 & 2 (\texttt{GG\_IT\_Admins}) & 0 & CONFORME \\
+C2 & Droits dangereux non hérités sur les objets sensibles & 0 & 14 & 8 & ÉCHEC \\
+D1 & Délégation non contrainte hors contrôleur de domaine & 0 & 1 & 0 & CONFORME \\
+D2 & Transition de protocole activée & 0 & 1 & 0 & CONFORME \\
+D3 & Ordinateurs portant une délégation RBCD & 0 & 1 & 0 & CONFORME \\
+D4 & Quota de création de comptes machine & 0 & 10 & 0 & CONFORME \\
+D5 & Comptes machine non prévus dans l'annuaire & 0 & 1 (\texttt{EVIL}) & 0 & CONFORME \\
+S1 & Fichiers SYSVOL contenant un \emph{cpassword} & 0 & 1 & 0 & CONFORME \\
+S2 & Scripts SYSVOL contenant un identifiant en dur & 0 & 1 & 0 & CONFORME \\
+P1 & Longueur minimale de mot de passe & $\geq$ 14 & 7 & 14 & CONFORME \\
+P2 & Seuil de verrouillage de compte & 1 à 10 & 0 & 5 & CONFORME \\
+P3 & Historique des mots de passe & $\geq$ 12 & 2 & 24 & CONFORME \\
+P4 & Comptes en chiffrement réversible & 0 & 2 & 0 & CONFORME \\
+P5 & Attributs d'annuaire contenant un secret apparent & 0 & 1 (\texttt{f.girard}) & 0 & CONFORME \\
+J1 & Audit des droits de réplication sur l'objet domaine & $\geq$ 1 règle & 0 & 2 & CONFORME \\
+J2 & Taille du journal de sécurité & $\geq$ 256 Mo & 128 Mo & 1024 Mo & CONFORME \\
+\bottomrule
+\end{longtable}
+}
+
+\begin{successbox}[Le résultat chiffré du chapitre]
+\textbf{0 sur 20 $\rightarrow$ 18 sur 20.} Les vingt contrôles bougent dans le
+bon sens, sans exception : aucun n'est resté à sa valeur initiale, aucun ne
+s'est dégradé. Les deux qui restent non conformes le sont pour des raisons
+documentées, et aucune des deux ne laisse un chemin d'attaque ouvert.
+\end{successbox}
+
+\subsection{C2 : lire un nombre n'est pas lire un résultat}
+
+Le contrôle \texttt{C2} passe de \textbf{14 à 8}. Pris au pied de la lettre,
+huit droits dangereux subsisteraient. C'est faux, et c'est le genre de
+conclusion qu'un chiffre isolé produit quand on ne le détaille pas.
+
+\preuve{08-durcissement/09-apres-acl-detail.png}{Détail des entrées restantes.
+Les trois groupes sensibles -- \texttt{GG\_IT\_Admins}, \texttt{GG\_Helpdesk},
+\texttt{GG\_Backup\_Operators} -- sont propres. Les huit entrées restantes
+portent toutes sur deux objets \emph{utilisateur}, et sont nominativement
+identifiées : \texttt{Everyone}, \emph{Terminal Server License Servers} et
+\emph{Cert Publishers}}{fig:dur-acl-detail}
+
+Les huit entrées restantes sont des permissions que \textbf{Windows pose
+lui-même} à la création de tout compte, depuis le descripteur de sécurité par
+défaut de la classe \texttt{user} :
+
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item \texttt{Everyone} $\rightarrow$ droit étendu
+        \emph{User-Change-Password} : ce qui permet à un utilisateur de
+        changer \textbf{son propre} mot de passe en connaissant l'ancien. Ce
+        n'est pas \emph{ForceChangePassword}, et la confusion entre les deux
+        est exactement ce que le détail évite ;
+  \item \texttt{BUILTIN$\backslash$Terminal Server License Servers}
+        $\rightarrow$ deux jeux de propriétés liés aux services Bureau à
+        distance ;
+  \item \texttt{PFA$\backslash$Cert Publishers} $\rightarrow$ l'attribut
+        \texttt{userCertificate}.
+\end{itemize}
+
+Ces huit entrées existaient donc \textbf{déjà dans l'état vulnérable} : elles
+font partie des quatorze. La lecture correcte est donc
+\textbf{14 $\rightarrow$ 8, dont 8 défauts Windows constants, soit six chemins
+d'attaque supprimés et zéro restant}.
+
+\begin{infobox}[Pourquoi le détecteur n'a pas été corrigé pour les écarter]
+Il aurait été facile de faire passer \texttt{C2} à zéro en apprenant au
+vérificateur à ignorer ces trois identités. Cela aurait été une faute de
+méthode : \texttt{avant.csv} était déjà mesuré, et changer la règle de mesure
+entre les deux fichiers aurait cassé la comparaison. On préfère un contrôle
+qui reste en échec et une explication écrite à un chiffre flatteur obtenu en
+déplaçant la règle.
+\end{infobox}
+
+\subsection{K3 : un témoin, délibérément laissé en échec}
+
+Le contrôle \texttt{K3} passe de 5 à 1. Le compte restant est
+\texttt{svc\_share}, et son mot de passe a été conservé \textbf{par
+conception}. Il porte dès l'origine 32 caractères aléatoires : il doit donc
+résister dans les deux états.
+
+Le garder isole la variable. Même compte, même secret, seul le chiffrement
+change -- de sorte que si l'attaque rejouée échoue sur ce compte, c'est le
+durcissement qui en est la cause et rien d'autre. Sans témoin, un mot de passe
+régénéré et un chiffrement changé auraient agi ensemble, et la démonstration
+n'aurait pas pu attribuer l'échec à l'un plutôt qu'à l'autre.
+
+\begin{alertbox}[Le contrôle a néanmoins raison sur le fond]
+Le condensat du ticket de service de \texttt{svc\_share} a été exfiltré
+pendant la campagne. \textbf{Non cassé n'est pas non compromis} : un secret
+sorti du domaine doit être changé, qu'il ait résisté ou non. En production, ce
+compte serait régénéré comme les autres. Il ne survit ici qu'au titre de
+l'expérience.
+\end{alertbox}
+
+\subsection{Un défaut du vérificateur, et ce qu'il enseigne}
+
+La première tentative de mesure n'a produit \textbf{aucune ligne de
+résultat}. Le vérificateur s'arrêtait au dixième contrôle, \texttt{D4}, sur
+une erreur de conversion de type.
+
+\preuve{08-durcissement/11-verificateur-defaut-bool.png}{Le vérificateur
+s'interrompt juste après sa bannière : \texttt{Cannot convert value
+"System.Object[]" to type "System.Boolean"}. Aucun des contrôles déjà évalués
+n'est affiché -- l'outil censé mesurer la conformité ne rend rien du
+tout}{fig:dur-verif-defaut}
+
+La cause tient en une ligne. L'attribut
+\texttt{ms-DS-Ma\-chine\-Account\-Quota} ne revient pas sous forme d'entier
+mais dans une collection, une \texttt{ADPropertyValueCollection}. Or en
+PowerShell, \texttt{\$quota -eq 0} appliqué à une collection n'est pas une
+comparaison mais un \textbf{filtre} : l'expression rend un tableau des
+éléments égaux à zéro, et non un booléen. Le paramètre déclaré \texttt{[bool]}
+du constructeur de résultat refuse ce tableau, et le script meurt.
+
+Un second défaut, plus pernicieux, affectait le contrôle \texttt{K2} :
+
+\begin{lstlisting}[style=trace]
+$x = if (...) { @(...) } else { @() }      # tableau vide deplie en $null
+$x.Count                                    # erreur sous Set-StrictMode -Version Latest
+\end{lstlisting}
+
+PowerShell déplie un tableau vide en \texttt{\$null}, et \texttt{.Count} sur
+\texttt{\$null} devient une erreur bloquante sous
+\texttt{Set-StrictMode -Version Latest}. Le piège est dans le moment où il se
+déclenche : \textbf{seulement quand la requête ne rend rien, c'est-à-dire
+exactement quand le contrôle passe}. Sur l'annuaire vulnérable, où la requête
+trouvait un compte de service dans \emph{Backup Operators}, le code
+fonctionnait. Sur l'annuaire durci, où elle n'en trouvait plus, il échouait.
+Le vérificateur aurait annoncé \textbf{19 sur 20 au lieu de 18 sur 20}, en
+prononçant \texttt{ECHEC} sur un domaine correctement durci.
+
+\begin{alertbox}[La morale, et elle vaut au-delà de ce laboratoire]
+Un vérificateur de conformité qui plante au dixième contrôle \textbf{n'écrit
+aucun résultat et ne signale rien} : il échoue silencieusement sur l'état
+qu'il est censé mesurer. Pire, le second défaut ne se manifestait que sur
+l'état conforme -- l'outil réussissait sur le domaine vulnérable et échouait
+sur le domaine corrigé. Un outil de mesure doit être testé sur les deux états
+qu'il prétend distinguer, et son silence doit être traité comme une panne, pas
+comme un résultat.
+\end{alertbox}
+
+\section{Comparaison avant/après : la campagne rejouée}
+
+La campagne des huit phases a été relancée sur l'état \texttt{30-corrige}, le
+29 décembre 2026, avec \textbf{les mêmes scripts, les mêmes commandes et le
+même ordre} que sur l'état vulnérable. Durée totale : 41 secondes.
+
+\begin{longtable}{@{}>{\bfseries\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{6.8cm}@{}}
+\caption{Les huit phases de la campagne, rejouées à l'identique sur les deux
+états du domaine}\label{tab:dur-campagne}\\
+\toprule
+\textbf{Phase rejouée} & \textbf{État vulnérable} & \textbf{État corrigé (\texttt{30-corrige})} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Phase rejouée} & \textbf{État vulnérable} & \textbf{État corrigé (\texttt{30-corrige})} \\
+\midrule
+\endhead
+1. Reconnaissance & RÉUSSIE & \textbf{RÉUSSIE} -- l'énumération authentifiée reste possible : c'est une fonction de l'annuaire, pas une faille \\
+2. AS-REP Roasting & 3 réponses chiffrées, 2 cassées & \textbf{ROMPUE} -- 0 réponse, chaque compte refusé par \texttt{KDC\_ERR\_PREAUTH\_REQUIRED} \\
+3. Kerberoasting & 4 tickets, 3 cassés & \textbf{0 ticket obtenu} -- classée \texttt{ECHEC(1)} par l'orchestrateur, résultat à instruire (voir ci-après) \\
+4. Abus de délégation & Compromission totale & \textbf{ROMPUE} -- prérequis \texttt{SVC\_WEB\_USER} / \texttt{SVC\_WEB\_PASS} absent du butin \\
+5. Chaîne d'ACL jusqu'à DCSync & Compromission totale & \textbf{ROMPUE} -- prérequis \texttt{PIVOT\_USER} / \texttt{PIVOT\_PASS} absent \\
+6. Ticket forgé & Persistance établie & \textbf{ROMPUE} -- prérequis \texttt{KRBTGT\_NT} absent \\
+7. Mouvement latéral RBCD & Contrôle d'un poste & \textbf{ROMPUE} -- prérequis \texttt{PIVOT\_USER} / \texttt{PIVOT\_PASS} absent \\
+8. Cartographie BloodHound & RÉUSSIE & \textbf{RÉUSSIE} -- la collecte reste possible, les chemins ont disparu \\
 \bottomrule
 \end{longtable}
 
-\textit{Tableau à compléter après exécution de la campagne de vérification.}
+\subsection{\texorpdfstring{« ROMPUE » n'est pas « la commande a échoué »}{ROMPUE n'est pas la commande a echoue}}
+
+Cinq phases sur huit sont \texttt{ROMPUE}. C'est le résultat central du
+chapitre, et la façon de le lire n'est pas optionnelle.
+
+\begin{successbox}[Ce que l'état ROMPUE signifie exactement]
+Le correctif n'a pas rendu l'attaque \emph{difficile}. Il l'a rendue
+\textbf{sans objet}. La phase ne peut même pas démarrer, faute du secret que
+l'étape précédente ne fournit plus. Ce n'est pas une commande qui échoue sur
+une authentification refusée : c'est une commande qu'il n'y a plus de raison
+de lancer.
+\end{successbox}
+
+Le mécanisme est volontairement matérialisé dans les scripts. Aucune phase ne
+code en dur un identifiant : chacune écrit dans un \textbf{fichier de butin}
+ce qu'elle a réellement arraché, et les suivantes l'y lisent. La dépendance
+est donc réelle, pas narrative.
+
+\begin{itemize}[leftmargin=*, itemsep=3pt]
+  \item La phase 2 produisait \texttt{PIVOT\_USER} et \texttt{PIVOT\_PASS} en
+        cassant une réponse AS-REP. Elle n'en produit plus : les phases 5 et 7
+        s'arrêtent sur l'absence de ce maillon.
+  \item La phase 3 produisait \texttt{SVC\_WEB\_USER} et
+        \texttt{SVC\_WEB\_PASS} en cassant le ticket du compte de service
+        porteur de la délégation. Elle n'en produit plus : la phase 4
+        s'arrête.
+  \item Les phases 4 et 5 produisaient \texttt{KRBTGT\_NT} par réplication.
+        Ni l'une ni l'autre n'aboutit : la phase 6, donc la persistance,
+        s'arrête.
+\end{itemize}
+
+Une seule pré-authentification rétablie et un seul mot de passe de service
+porté à 32 caractères suffisent ainsi à priver \textbf{cinq phases sur huit}
+de leur matière première. C'est l'argument économique du durcissement : les
+correctifs ne se composent pas additivement, ils se composent en cascade.
+
+\begin{infobox}[Pourquoi les phases 1 et 8 restent RÉUSSIES, et pourquoi c'est normal]
+L'énumération d'un annuaire par un compte authentifié, et la collecte
+BloodHound qui en est la forme outillée, ne sont pas des vulnérabilités : ce
+sont des fonctions d'Active Directory. Les fermer casserait le domaine. Ce qui
+change entre les deux états n'est pas la possibilité de collecter, c'est ce
+que la collecte \emph{contient} : les chemins d'élévation vers les
+administrateurs du domaine ont disparu du graphe. Un durcissement qui ferait
+échouer la phase 1 serait suspect, pas rassurant.
+\end{infobox}
+
+\subsection{Phase 3 : zéro ticket, et un résultat à instruire}
+
+La phase de Kerberoasting n'a obtenu \textbf{aucun ticket} sur l'état corrigé.
+L'orchestrateur l'a classée \texttt{ECHEC(1)} et non \texttt{ROMPUE} : ce
+n'est pas la même chose, et la distinction doit être maintenue.
+
+\begin{alertbox}[Ce qui est établi, et ce qui ne l'est pas]
+\textbf{Établi.} Zéro ticket de service a été obtenu. Les cinq comptes
+porteurs d'un SPN existent toujours : le contrôle \texttt{K1} rapporte
+« \texttt{0 sur 5} » comptes acceptant RC4, ce qui signifie bien cinq comptes
+à SPN subsistants, tous passés en AES. La surface n'a donc pas disparu.
+
+\textbf{Non établi.} La raison exacte pour laquelle aucun ticket n'est revenu.
+L'hypothèse la plus directe est que l'outil demande un ticket RC4 que le
+contrôleur refuse désormais d'émettre, faute de type de chiffrement supporté
+-- mais tant que cette lecture n'est pas confirmée sur la sortie brute
+conservée, elle reste une hypothèse. Le code de sortie \texttt{1} signifie
+précisément cela dans la convention adoptée : cause non identifiée, se
+reporter à la trace.
+\end{alertbox}
+
+C'est la leçon méthodologique du chapitre précédent, appliquée à nous-mêmes :
+\textbf{un échec d'outil n'est pas une preuve d'absence de vulnérabilité}.
+Porter « attaque bloquée » dans la colonne \emph{après} sur la foi d'un code
+de retour non diagnostiqué reviendrait à faire, en faveur du durcissement,
+exactement l'erreur que le chapitre~6 reproche à un audit mené trop vite.
+La phase doit être rejouée et sa sortie brute lue avant toute affirmation.
+
+\begin{infobox}[Une convention de code de sortie qui n'est pas cosmétique]
+Les trois états du récapitulatif -- \texttt{REUSSIE}, \texttt{ROMPUE},
+\texttt{ECHEC(n)} -- reposent sur le code de sortie de chaque phase. Une
+attaque bloquée doit rendre \texttt{2}, jamais \texttt{0}. Cinq phases
+rendaient \texttt{0} dans leur branche « attaque bloquée », ce que
+l'orchestrateur traduisait par \texttt{REUSSIE} : le tableau comparatif aurait
+alors affiché le durcissement comme inefficace \textbf{précisément là où il
+fonctionnait}. Onze emplacements ont été corrigés avant le rejeu. Un tableau
+de comparaison ne vaut que ce que vaut la convention qui l'alimente.
+\end{infobox}
